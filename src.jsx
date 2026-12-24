@@ -49,6 +49,25 @@ import Field, { incoming } from "./Field.jsx";
 import { estimate } from "./field.js";
 import "./style.css";
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
+let sessionToken = null;
+let pendingSession = null;
+
+async function getSessionToken() {
+  if (sessionToken) return sessionToken;
+  if (!pendingSession) {
+    pendingSession = fetch(apiBaseUrl + "/api/session", {method: "POST"})
+      .then(async (r) => {
+        if (!r.ok) throw Error("The demo server is busy. Please try again.");
+        const data = await r.json();
+        sessionToken = data.token;
+        return sessionToken;
+      })
+      .finally(() => { pendingSession = null; });
+  }
+  return pendingSession;
+}
+
 const pages = [
   "Overview",
   "Household",
@@ -242,17 +261,18 @@ function Chart({ rows, second, unit, off = [] }) {
     </div>
   );
 }
-async function request(url, body) {
-  const r = await fetch(
-    apiBaseUrl + url,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
+async function request(url, body, retry = true) {
+  const headers = body ? {"Content-Type": "application/json"} : {};
+  if (publicSession) headers.Authorization = "Bearer " + await getSessionToken();
+  const r = await fetch(apiBaseUrl + url, {
+    method: body ? "POST" : "GET",
+    headers,
+    ...(body ? {body: JSON.stringify(body)} : {}),
+  });
+  if (publicSession && r.status === 401 && retry) {
+    sessionToken = null;
+    return request(url, body, false);
+  }
   const x = await r.json();
   if (!r.ok)
     throw Error(
@@ -1205,6 +1225,7 @@ function App() {
               </section>
             ))}
           <footer>
+            {publicSession && <p>Public hackathon demo · Temporary isolated workspace. Use fictional household details only; data resets when this page is refreshed or the server restarts.</p>}
             Karachi time · Manual estimates only · No live utility data,
             recharging or hardware control. Do not rely on these estimates for
             medical equipment.

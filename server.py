@@ -1,4 +1,5 @@
 from contextlib import closing
+from contextvars import ContextVar
 from datetime import date, datetime
 from io import StringIO
 import os
@@ -54,8 +55,13 @@ fields = {
 }
 
 
+# A separate public API can bind an isolated workspace to the current request.
+request_data_directory = ContextVar("request_data_directory", default=None)
+
+
 def database(mode):
-    return closing(connect((ROOT_DIR / "data" / f"{mode}.db").as_posix()))
+    data_dir = request_data_directory.get() or (ROOT_DIR / "data")
+    return closing(connect((data_dir / f"{mode}.db").as_posix()))
 
 
 class Schedule(BaseModel):

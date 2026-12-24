@@ -11,6 +11,7 @@ export default function Chat({
   device,
   spans,
 }) {
+  const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
   const [urdu, lang] = useState(true),
     [online, connect] = useState(false),
     [list, set] = useState([]),
@@ -59,7 +60,7 @@ export default function Chat({
         <input
           type="checkbox"
           checked={online}
-          disabled={busy}
+          disabled={busy || publicSession}
           onChange={(e) => connect(e.target.checked)}
         />{" "}
         Use Groq for question understanding
@@ -67,7 +68,7 @@ export default function Chat({
       <small>
         {online
           ? "Only topic labels, prior topic, language, task counts and backup Wh go to Groq. Your question stays local. Provider quota may apply."
-          : "Offline mode · Your questions stay on this computer."}{" "}
+          : publicSession ? "Offline advisor · Questions are processed by the demo server. Do not enter private information." : "Offline mode · Your questions stay on this computer."}{" "}
         Calculations and final wording are local.
       </small>
       <div className="ask my-4">
