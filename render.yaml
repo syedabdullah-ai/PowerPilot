@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: powerpilot-react
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && npm ci && npm run build
+    startCommand: uvicorn server:api --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
