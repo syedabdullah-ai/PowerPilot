@@ -21,6 +21,24 @@ For a source-only checkout, run npm.cmd ci and npm.cmd run build before pytest.
 
 From the project folder use ./run.ps1 and visit http://127.0.0.1:8765. For a clean installation install requirements.txt first and use Node 22.12+ with npm. Rebuild after UI changes with `npm.cmd run build`. FastAPI serves dist and the API from one local port. Both versions share SQLite files.
 
+### Netlify frontend and PythonAnywhere API
+
+Netlify serves the Vite build from `dist`. Set the Netlify environment variable `VITE_API_BASE_URL` to the FastAPI site's origin (without a trailing slash). On the API host, set `FRONTEND_ORIGIN` to the exact Netlify site origin so browser requests pass CORS checks. The API stores its SQLite files in this repository's `data` directory; keep that directory writable and backed up. The public API currently has no authentication, so do not enter private household information.
+
+PythonAnywhere documents FastAPI support through its experimental ASGI service. In a virtual environment, install the API-only dependencies:
+
+```bash
+pip install -r requirements-api.txt
+```
+
+Then configure the ASGI command:
+
+```text
+/home/YOUR_USERNAME/.virtualenvs/powerpilot/bin/uvicorn --app-dir /home/YOUR_USERNAME/PowerPilot --uds ${DOMAIN_SOCKET} server:api
+```
+
+Replace `YOUR_USERNAME` and the project path with the paths on that account. Set `FRONTEND_ORIGIN` in the API process environment to the Netlify site origin. The frontend is built and hosted by Netlify; the API does not require `dist`. PythonAnywhere's Beginner plan is free, but its ASGI hosting is experimental and free availability for ASGI sites is not guaranteed.
+
 ## Original Streamlit interface
 
 From D:\electricity on the prepared machine, use

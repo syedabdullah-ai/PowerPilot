@@ -48,6 +48,7 @@ import karachi from "./karachi_results.json";
 import Field, { incoming } from "./Field.jsx";
 import { estimate } from "./field.js";
 import "./style.css";
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 const pages = [
   "Overview",
   "Household",
@@ -243,7 +244,7 @@ function Chart({ rows, second, unit, off = [] }) {
 }
 async function request(url, body) {
   const r = await fetch(
-    url,
+    apiBaseUrl + url,
     body
       ? {
           method: "POST",

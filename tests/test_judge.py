@@ -83,7 +83,15 @@ def test_browser_api(tmp_path, monkeypatch):
         server, "connect", lambda path: connect(str(tmp_path / path.split("/")[-1]))
     )
     client = TestClient(server.api)
-    assert client.get("/").status_code == 200
+    assert client.get("/api/health").json() == {"status": "ok"}
+    response = client.options(
+        "/api/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     path = "/api/home"
 
     def read():

@@ -1,6 +1,8 @@
 from contextlib import closing
 from datetime import date, datetime
 from io import StringIO
+import os
+from pathlib import Path
 from typing import Literal
 import sqlite3
 import json
@@ -8,6 +10,7 @@ import math
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -21,14 +24,26 @@ from core.simulation import compare, rehearse, surprise, sizing
 from ai.forecast import validate, forecast
 from ai.advisor import explain
 
+ROOT_DIR = Path(__file__).resolve().parent
+
 try:
     from dotenv import load_dotenv
 
-    load_dotenv(".env", interpolate=False)
+    load_dotenv(ROOT_DIR / ".env", interpolate=False)
 except ImportError:
     pass
 
 api = FastAPI()
+allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+frontend_origin = os.getenv("FRONTEND_ORIGIN")
+if frontend_origin:
+    allowed_origins.append(frontend_origin.rstrip("/"))
+api.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 Mode = Literal["demo", "home"]
 fields = {
     "household": "name area budget tariff",
@@ -40,7 +55,7 @@ fields = {
 
 
 def database(mode):
-    return closing(connect(f"data/{mode}.db"))
+    return closing(connect((ROOT_DIR / "data" / f"{mode}.db").as_posix()))
 
 
 class Schedule(BaseModel):
@@ -92,6 +107,11 @@ def trial(payload: Trial):
                 (datetime.now(TZ).isoformat(), payload.watts, expected, json.dumps(b)),
             )
     return True
+
+
+@api.get("/api/health")
+def health():
+    return {"status": "ok"}
 
 
 @api.get("/api/{mode}")
@@ -336,4 +356,6 @@ def chat(mode: Mode, query: Chat):
     return answer(data, query.question, query.previous, query.online, query.urdu)
 
 
-api.mount("/", StaticFiles(directory="dist", html=True))
+dist_dir = ROOT_DIR / "dist"
+if dist_dir.is_dir():
+    api.mount("/", StaticFiles(directory=str(dist_dir), html=True))
