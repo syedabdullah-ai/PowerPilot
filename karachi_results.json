@@ -1,0 +1,1140 @@
+{
+  "source": "https://lei.lums.edu.pk/datasets/residential-energy-and-weather-data-pakistan.html",
+  "homes": 6,
+  "days": 42,
+  "hours": 1008,
+  "scores": {
+    "Seasonal naive": {
+      "MAE": 0.1500643540576885,
+      "RMSE": 0.20980215985397152
+    },
+    "3-day hourly mean": {
+      "MAE": 0.1350474417628362,
+      "RMSE": 0.18505959061518665
+    },
+    "Ridge regression": {
+      "MAE": 0.14118981624857385,
+      "RMSE": 0.1866123465666597
+    },
+    "Chronos-Bolt Tiny": {
+      "MAE": 0.1195437686197079,
+      "RMSE": 0.16396274775038996
+    },
+    "PowerPilot": {
+      "MAE": 0.12413980989564777,
+      "RMSE": 0.16890291439895708
+    }
+  },
+  "excluded": {
+    "35": "No complete 21-day block",
+    "37": "No complete 21-day block",
+    "38": "No complete 21-day block",
+    "39": "No complete 21-day block"
+  },
+  "tests": {
+    "31": [
+      {
+        "date": "2023-11-15",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.17691701389791667,
+            "RMSE": 0.22982164544600575
+          },
+          "3-day hourly mean": {
+            "MAE": 0.20834990741504633,
+            "RMSE": 0.28641162985289376
+          },
+          "Ridge regression": {
+            "MAE": 0.20172156674306815,
+            "RMSE": 0.2427353943058201
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.16218728866107443,
+            "RMSE": 0.19358388355781983
+          },
+          "PowerPilot": {
+            "MAE": 0.16218728866107443,
+            "RMSE": 0.19358388355781983
+          }
+        }
+      },
+      {
+        "date": "2023-11-16",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.11848225695000002,
+            "RMSE": 0.15362198008884154
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1317239390428241,
+            "RMSE": 0.1784556436866836
+          },
+          "Ridge regression": {
+            "MAE": 0.1335649978211595,
+            "RMSE": 0.16117218691143242
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.07584751402909352,
+            "RMSE": 0.09241190876993978
+          },
+          "PowerPilot": {
+            "MAE": 0.07584751402909352,
+            "RMSE": 0.09241190876993978
+          }
+        }
+      },
+      {
+        "date": "2023-11-17",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.09401015046597222,
+            "RMSE": 0.13325108262375376
+          },
+          "3-day hourly mean": {
+            "MAE": 0.14253130787407411,
+            "RMSE": 0.17330607002564669
+          },
+          "Ridge regression": {
+            "MAE": 0.1352454915187481,
+            "RMSE": 0.16112849956735867
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.09628014445359244,
+            "RMSE": 0.11360157743061693
+          },
+          "PowerPilot": {
+            "MAE": 0.09628014445359244,
+            "RMSE": 0.11360157743061693
+          }
+        }
+      },
+      {
+        "date": "2023-11-18",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.11475414352152775,
+            "RMSE": 0.14667358885520052
+          },
+          "3-day hourly mean": {
+            "MAE": 0.11555417051643517,
+            "RMSE": 0.13670334252977293
+          },
+          "Ridge regression": {
+            "MAE": 0.1271288730120775,
+            "RMSE": 0.1439569967875468
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.11431334891930771,
+            "RMSE": 0.13309682750393503
+          },
+          "PowerPilot": {
+            "MAE": 0.11431334891930771,
+            "RMSE": 0.13309682750393503
+          }
+        }
+      },
+      {
+        "date": "2023-11-19",
+        "selected": "Seasonal naive",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.1843364351875,
+            "RMSE": 0.29825465476606305
+          },
+          "3-day hourly mean": {
+            "MAE": 0.20494210262939816,
+            "RMSE": 0.3262198885237762
+          },
+          "Ridge regression": {
+            "MAE": 0.2185329775255863,
+            "RMSE": 0.32527190603724937
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.2159806877601923,
+            "RMSE": 0.3380100604550739
+          },
+          "PowerPilot": {
+            "MAE": 0.1843364351875,
+            "RMSE": 0.29825465476606305
+          }
+        }
+      },
+      {
+        "date": "2023-11-20",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.23917068290555554,
+            "RMSE": 0.36342302993003145
+          },
+          "3-day hourly mean": {
+            "MAE": 0.17773852239050925,
+            "RMSE": 0.22649640754738337
+          },
+          "Ridge regression": {
+            "MAE": 0.18066332978275826,
+            "RMSE": 0.22875207979195264
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.156266047840683,
+            "RMSE": 0.2145875158712336
+          },
+          "PowerPilot": {
+            "MAE": 0.156266047840683,
+            "RMSE": 0.2145875158712336
+          }
+        }
+      },
+      {
+        "date": "2023-11-21",
+        "selected": "Seasonal naive",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.16425756947430556,
+            "RMSE": 0.21648701310761734
+          },
+          "3-day hourly mean": {
+            "MAE": 0.14991200619374997,
+            "RMSE": 0.19734576830358197
+          },
+          "Ridge regression": {
+            "MAE": 0.13832151425843775,
+            "RMSE": 0.17692449134244204
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.11114009698776846,
+            "RMSE": 0.13380823611099604
+          },
+          "PowerPilot": {
+            "MAE": 0.16425756947430556,
+            "RMSE": 0.21648701310761734
+          }
+        }
+      }
+    ],
+    "32": [
+      {
+        "date": "2023-11-15",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.24164111111319445,
+            "RMSE": 0.3146967139728408
+          },
+          "3-day hourly mean": {
+            "MAE": 0.19317480322708333,
+            "RMSE": 0.2890791004247293
+          },
+          "Ridge regression": {
+            "MAE": 0.21603354811925427,
+            "RMSE": 0.3041636554873969
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.25039628409472287,
+            "RMSE": 0.3482688326611618
+          },
+          "PowerPilot": {
+            "MAE": 0.25039628409472287,
+            "RMSE": 0.3482688326611618
+          }
+        }
+      },
+      {
+        "date": "2023-11-16",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.2655834722416667,
+            "RMSE": 0.42972136855428755
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1926854784141204,
+            "RMSE": 0.3145828753485383
+          },
+          "Ridge regression": {
+            "MAE": 0.22344939635989183,
+            "RMSE": 0.32645555087165606
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.21018567072214597,
+            "RMSE": 0.28714827913418906
+          },
+          "PowerPilot": {
+            "MAE": 0.21018567072214597,
+            "RMSE": 0.28714827913418906
+          }
+        }
+      },
+      {
+        "date": "2023-11-17",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.2744788773034722,
+            "RMSE": 0.3271198126270342
+          },
+          "3-day hourly mean": {
+            "MAE": 0.24177695599074067,
+            "RMSE": 0.2970690350574058
+          },
+          "Ridge regression": {
+            "MAE": 0.2439025361806835,
+            "RMSE": 0.29050234495189753
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.18412951736078687,
+            "RMSE": 0.24001249215146778
+          },
+          "PowerPilot": {
+            "MAE": 0.24177695599074067,
+            "RMSE": 0.2970690350574058
+          }
+        }
+      },
+      {
+        "date": "2023-11-18",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.1893053009388889,
+            "RMSE": 0.22730566989396428
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1906422068185185,
+            "RMSE": 0.2227981811298948
+          },
+          "Ridge regression": {
+            "MAE": 0.2281150977715447,
+            "RMSE": 0.2597926038986884
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.17232182291097367,
+            "RMSE": 0.20639015469587257
+          },
+          "PowerPilot": {
+            "MAE": 0.1906422068185185,
+            "RMSE": 0.2227981811298948
+          }
+        }
+      },
+      {
+        "date": "2023-11-19",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.2758004745479166,
+            "RMSE": 0.335623586696112
+          },
+          "3-day hourly mean": {
+            "MAE": 0.27741567901388886,
+            "RMSE": 0.33483614763965724
+          },
+          "Ridge regression": {
+            "MAE": 0.3020580316562806,
+            "RMSE": 0.3452844271554553
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.1978157863246783,
+            "RMSE": 0.2384153596370882
+          },
+          "PowerPilot": {
+            "MAE": 0.1978157863246783,
+            "RMSE": 0.2384153596370882
+          }
+        }
+      },
+      {
+        "date": "2023-11-20",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.20656997687361112,
+            "RMSE": 0.27073389265376796
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1410670910597222,
+            "RMSE": 0.19769407124892696
+          },
+          "Ridge regression": {
+            "MAE": 0.16512278705940536,
+            "RMSE": 0.20821232891221553
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.13257937894665817,
+            "RMSE": 0.16192830333937883
+          },
+          "PowerPilot": {
+            "MAE": 0.13257937894665817,
+            "RMSE": 0.16192830333937883
+          }
+        }
+      },
+      {
+        "date": "2023-11-21",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.17322936341944448,
+            "RMSE": 0.21127187072115053
+          },
+          "3-day hourly mean": {
+            "MAE": 0.13424511573217593,
+            "RMSE": 0.1557964275039717
+          },
+          "Ridge regression": {
+            "MAE": 0.1100821793512093,
+            "RMSE": 0.1336515910236217
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.0996657342935965,
+            "RMSE": 0.12401925799318858
+          },
+          "PowerPilot": {
+            "MAE": 0.0996657342935965,
+            "RMSE": 0.12401925799318858
+          }
+        }
+      }
+    ],
+    "33": [
+      {
+        "date": "2023-11-15",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.1223301157590278,
+            "RMSE": 0.1571581427609227
+          },
+          "3-day hourly mean": {
+            "MAE": 0.0793631635763889,
+            "RMSE": 0.09500928376091025
+          },
+          "Ridge regression": {
+            "MAE": 0.08151260845402708,
+            "RMSE": 0.09305821061957069
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.07585620722579516,
+            "RMSE": 0.09285834905082563
+          },
+          "PowerPilot": {
+            "MAE": 0.07585620722579516,
+            "RMSE": 0.09285834905082563
+          }
+        }
+      },
+      {
+        "date": "2023-11-16",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.12576631944722222,
+            "RMSE": 0.14972214308762918
+          },
+          "3-day hourly mean": {
+            "MAE": 0.10571583334328705,
+            "RMSE": 0.12260207954291848
+          },
+          "Ridge regression": {
+            "MAE": 0.1390900134450431,
+            "RMSE": 0.1594881050997778
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.12411133052069108,
+            "RMSE": 0.14086257087764134
+          },
+          "PowerPilot": {
+            "MAE": 0.10571583334328705,
+            "RMSE": 0.12260207954291848
+          }
+        }
+      },
+      {
+        "date": "2023-11-17",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.07581594904444443,
+            "RMSE": 0.10219933117194362
+          },
+          "3-day hourly mean": {
+            "MAE": 0.07907612651921296,
+            "RMSE": 0.10298509109846193
+          },
+          "Ridge regression": {
+            "MAE": 0.11906092240419497,
+            "RMSE": 0.14336520022462124
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.10090145200653113,
+            "RMSE": 0.12409484506683817
+          },
+          "PowerPilot": {
+            "MAE": 0.10090145200653113,
+            "RMSE": 0.12409484506683817
+          }
+        }
+      },
+      {
+        "date": "2023-11-18",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.11715652776666667,
+            "RMSE": 0.13874240661702406
+          },
+          "3-day hourly mean": {
+            "MAE": 0.08810542436990743,
+            "RMSE": 0.10411791713771414
+          },
+          "Ridge regression": {
+            "MAE": 0.08069079648362022,
+            "RMSE": 0.09894422218980627
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.06351651343077258,
+            "RMSE": 0.07998862084304516
+          },
+          "PowerPilot": {
+            "MAE": 0.08810542436990743,
+            "RMSE": 0.10411791713771414
+          }
+        }
+      },
+      {
+        "date": "2023-11-19",
+        "selected": "Seasonal naive",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.08365289351319445,
+            "RMSE": 0.10381793022643629
+          },
+          "3-day hourly mean": {
+            "MAE": 0.0871913426002315,
+            "RMSE": 0.10205914142447317
+          },
+          "Ridge regression": {
+            "MAE": 0.06280194243405758,
+            "RMSE": 0.07626244109398085
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.06760354419122035,
+            "RMSE": 0.08279910976781892
+          },
+          "PowerPilot": {
+            "MAE": 0.08365289351319445,
+            "RMSE": 0.10381793022643629
+          }
+        }
+      },
+      {
+        "date": "2023-11-20",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.12879791662291665,
+            "RMSE": 0.1619109029610946
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1220134876386574,
+            "RMSE": 0.1485314307847952
+          },
+          "Ridge regression": {
+            "MAE": 0.14006234328770759,
+            "RMSE": 0.15792750353472065
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.11258848805273709,
+            "RMSE": 0.133859645949449
+          },
+          "PowerPilot": {
+            "MAE": 0.11258848805273709,
+            "RMSE": 0.133859645949449
+          }
+        }
+      },
+      {
+        "date": "2023-11-21",
+        "selected": "Ridge regression",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.11837907402847221,
+            "RMSE": 0.17599936944680225
+          },
+          "3-day hourly mean": {
+            "MAE": 0.10914767745185185,
+            "RMSE": 0.1460222386223236
+          },
+          "Ridge regression": {
+            "MAE": 0.1228349668800731,
+            "RMSE": 0.1582946742888051
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.10771237802435096,
+            "RMSE": 0.1381923255215669
+          },
+          "PowerPilot": {
+            "MAE": 0.1228349668800731,
+            "RMSE": 0.1582946742888051
+          }
+        }
+      }
+    ],
+    "34": [
+      {
+        "date": "2023-11-15",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.18198604166736113,
+            "RMSE": 0.23948047261534486
+          },
+          "3-day hourly mean": {
+            "MAE": 0.15482771605555556,
+            "RMSE": 0.19070598509246922
+          },
+          "Ridge regression": {
+            "MAE": 0.1911866743829103,
+            "RMSE": 0.216143506928869
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.14038805749686942,
+            "RMSE": 0.16452503697577844
+          },
+          "PowerPilot": {
+            "MAE": 0.14038805749686942,
+            "RMSE": 0.16452503697577844
+          }
+        }
+      },
+      {
+        "date": "2023-11-16",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.15405540509097224,
+            "RMSE": 0.20582873361399456
+          },
+          "3-day hourly mean": {
+            "MAE": 0.1496720756210648,
+            "RMSE": 0.1829349111655941
+          },
+          "Ridge regression": {
+            "MAE": 0.15894675804853284,
+            "RMSE": 0.1897341577412264
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.10920127967460004,
+            "RMSE": 0.13117206027825787
+          },
+          "PowerPilot": {
+            "MAE": 0.10920127967460004,
+            "RMSE": 0.13117206027825787
+          }
+        }
+      },
+      {
+        "date": "2023-11-17",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.1807560648159722,
+            "RMSE": 0.22097092530828938
+          },
+          "3-day hourly mean": {
+            "MAE": 0.16965042437129632,
+            "RMSE": 0.2107546904143581
+          },
+          "Ridge regression": {
+            "MAE": 0.17486292033227482,
+            "RMSE": 0.21179371178218995
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.1467722393530487,
+            "RMSE": 0.18584975591622857
+          },
+          "PowerPilot": {
+            "MAE": 0.1467722393530487,
+            "RMSE": 0.18584975591622857
+          }
+        }
+      },
+      {
+        "date": "2023-11-18",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.1346280555638889,
+            "RMSE": 0.16366130680954757
+          },
+          "3-day hourly mean": {
+            "MAE": 0.10434998844097221,
+            "RMSE": 0.1313337997487323
+          },
+          "Ridge regression": {
+            "MAE": 0.1272485994206974,
+            "RMSE": 0.1464060566805888
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.11451723657536383,
+            "RMSE": 0.13518001038463587
+          },
+          "PowerPilot": {
+            "MAE": 0.11451723657536383,
+            "RMSE": 0.13518001038463587
+          }
+        }
+      },
+      {
+        "date": "2023-11-19",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.17431353009513892,
+            "RMSE": 0.20499574748408472
+          },
+          "3-day hourly mean": {
+            "MAE": 0.14195065199490742,
+            "RMSE": 0.15832211279799083
+          },
+          "Ridge regression": {
+            "MAE": 0.12073482621474524,
+            "RMSE": 0.14766547422237702
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.11179905002697117,
+            "RMSE": 0.12722744490357069
+          },
+          "PowerPilot": {
+            "MAE": 0.11179905002697117,
+            "RMSE": 0.12722744490357069
+          }
+        }
+      },
+      {
+        "date": "2023-11-20",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.14856425923680558,
+            "RMSE": 0.18327600140596353
+          },
+          "3-day hourly mean": {
+            "MAE": 0.12872476849606482,
+            "RMSE": 0.16016340698554657
+          },
+          "Ridge regression": {
+            "MAE": 0.1450021023695106,
+            "RMSE": 0.168981378221541
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.1368436881562086,
+            "RMSE": 0.17011229191602353
+          },
+          "PowerPilot": {
+            "MAE": 0.12872476849606482,
+            "RMSE": 0.16016340698554657
+          }
+        }
+      },
+      {
+        "date": "2023-11-21",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.17768512731944444,
+            "RMSE": 0.24069132812585728
+          },
+          "3-day hourly mean": {
+            "MAE": 0.20002044753819445,
+            "RMSE": 0.24942097602735974
+          },
+          "Ridge regression": {
+            "MAE": 0.20729949743550144,
+            "RMSE": 0.24326238300893793
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.18273291391504007,
+            "RMSE": 0.21946190171371646
+          },
+          "PowerPilot": {
+            "MAE": 0.18273291391504007,
+            "RMSE": 0.21946190171371646
+          }
+        }
+      }
+    ],
+    "36": [
+      {
+        "date": "2023-11-22",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.14687569445,
+            "RMSE": 0.18867345006592096
+          },
+          "3-day hourly mean": {
+            "MAE": 0.11629444830810186,
+            "RMSE": 0.14375905968260919
+          },
+          "Ridge regression": {
+            "MAE": 0.12696723578375563,
+            "RMSE": 0.1560862855132572
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.1212889559773856,
+            "RMSE": 0.15089921515352642
+          },
+          "PowerPilot": {
+            "MAE": 0.1212889559773856,
+            "RMSE": 0.15089921515352642
+          }
+        }
+      },
+      {
+        "date": "2023-11-23",
+        "selected": "Ridge regression",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.11507793981874999,
+            "RMSE": 0.14845956840216545
+          },
+          "3-day hourly mean": {
+            "MAE": 0.06941184027824072,
+            "RMSE": 0.0809640237991869
+          },
+          "Ridge regression": {
+            "MAE": 0.0764768448857955,
+            "RMSE": 0.09120948708224969
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.0680739530496881,
+            "RMSE": 0.09090122000743897
+          },
+          "PowerPilot": {
+            "MAE": 0.0764768448857955,
+            "RMSE": 0.09120948708224969
+          }
+        }
+      },
+      {
+        "date": "2023-11-24",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.08279385415902778,
+            "RMSE": 0.10731993284825089
+          },
+          "3-day hourly mean": {
+            "MAE": 0.06416741897430556,
+            "RMSE": 0.09065266084612901
+          },
+          "Ridge regression": {
+            "MAE": 0.06217017996039975,
+            "RMSE": 0.08094540108095703
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.06269341795702209,
+            "RMSE": 0.08053975026946004
+          },
+          "PowerPilot": {
+            "MAE": 0.06416741897430556,
+            "RMSE": 0.09065266084612901
+          }
+        }
+      },
+      {
+        "date": "2023-11-25",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.0720428819513889,
+            "RMSE": 0.08627130223590765
+          },
+          "3-day hourly mean": {
+            "MAE": 0.07472835261550927,
+            "RMSE": 0.09555455444131092
+          },
+          "Ridge regression": {
+            "MAE": 0.06287488512215617,
+            "RMSE": 0.0865084851085384
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.06124995029024218,
+            "RMSE": 0.07942503282046466
+          },
+          "PowerPilot": {
+            "MAE": 0.06124995029024218,
+            "RMSE": 0.07942503282046466
+          }
+        }
+      },
+      {
+        "date": "2023-11-26",
+        "selected": "Ridge regression",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.10291297452708333,
+            "RMSE": 0.13027920109932883
+          },
+          "3-day hourly mean": {
+            "MAE": 0.09630686727638889,
+            "RMSE": 0.1198957544552645
+          },
+          "Ridge regression": {
+            "MAE": 0.08150724984251348,
+            "RMSE": 0.09912582064619632
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.07371730922011283,
+            "RMSE": 0.09021592373376917
+          },
+          "PowerPilot": {
+            "MAE": 0.08150724984251348,
+            "RMSE": 0.09912582064619632
+          }
+        }
+      },
+      {
+        "date": "2023-11-27",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.10518408565347222,
+            "RMSE": 0.12362959129339707
+          },
+          "3-day hourly mean": {
+            "MAE": 0.06955546295949074,
+            "RMSE": 0.08604412450992739
+          },
+          "Ridge regression": {
+            "MAE": 0.08314182736978348,
+            "RMSE": 0.09532840336254556
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.05390410443970387,
+            "RMSE": 0.06337066862096473
+          },
+          "PowerPilot": {
+            "MAE": 0.05390410443970387,
+            "RMSE": 0.06337066862096473
+          }
+        }
+      },
+      {
+        "date": "2023-11-28",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.08268572915902779,
+            "RMSE": 0.10284119334982958
+          },
+          "3-day hourly mean": {
+            "MAE": 0.09262243826157408,
+            "RMSE": 0.11356135363270453
+          },
+          "Ridge regression": {
+            "MAE": 0.09042381932451332,
+            "RMSE": 0.11053249102894114
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.0653690739022506,
+            "RMSE": 0.09346032288001949
+          },
+          "PowerPilot": {
+            "MAE": 0.0653690739022506,
+            "RMSE": 0.09346032288001949
+          }
+        }
+      }
+    ],
+    "40": [
+      {
+        "date": "2023-11-15",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.14718571758333332,
+            "RMSE": 0.19998663021830543
+          },
+          "3-day hourly mean": {
+            "MAE": 0.0990013657300926,
+            "RMSE": 0.14300616512613906
+          },
+          "Ridge regression": {
+            "MAE": 0.10484433839614367,
+            "RMSE": 0.13029766002823226
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.1095181158826692,
+            "RMSE": 0.139030214382004
+          },
+          "PowerPilot": {
+            "MAE": 0.1095181158826692,
+            "RMSE": 0.139030214382004
+          }
+        }
+      },
+      {
+        "date": "2023-11-16",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.16237337965,
+            "RMSE": 0.19864632622469705
+          },
+          "3-day hourly mean": {
+            "MAE": 0.10936370760231483,
+            "RMSE": 0.1355647970568713
+          },
+          "Ridge regression": {
+            "MAE": 0.1091196318414792,
+            "RMSE": 0.13229170331191462
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.08087322863048481,
+            "RMSE": 0.10653198992946962
+          },
+          "PowerPilot": {
+            "MAE": 0.08087322863048481,
+            "RMSE": 0.10653198992946962
+          }
+        }
+      },
+      {
+        "date": "2023-11-17",
+        "selected": "3-day hourly mean",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.10122615743194445,
+            "RMSE": 0.1345673438670973
+          },
+          "3-day hourly mean": {
+            "MAE": 0.09686325617962961,
+            "RMSE": 0.11684049102813181
+          },
+          "Ridge regression": {
+            "MAE": 0.09713175005001191,
+            "RMSE": 0.12673446983764233
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.08305138811935071,
+            "RMSE": 0.10648427304712903
+          },
+          "PowerPilot": {
+            "MAE": 0.09686325617962961,
+            "RMSE": 0.11684049102813181
+          }
+        }
+      },
+      {
+        "date": "2023-11-18",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.18381841436041668,
+            "RMSE": 0.2186469362870937
+          },
+          "3-day hourly mean": {
+            "MAE": 0.19207194830717592,
+            "RMSE": 0.20297964178062705
+          },
+          "Ridge regression": {
+            "MAE": 0.15274986361918047,
+            "RMSE": 0.16546012393229592
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.19399425520111713,
+            "RMSE": 0.21034208235092686
+          },
+          "PowerPilot": {
+            "MAE": 0.19399425520111713,
+            "RMSE": 0.21034208235092686
+          }
+        }
+      },
+      {
+        "date": "2023-11-19",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.14308635416736112,
+            "RMSE": 0.17074060892993276
+          },
+          "3-day hourly mean": {
+            "MAE": 0.10215711806643518,
+            "RMSE": 0.11709534873492237
+          },
+          "Ridge regression": {
+            "MAE": 0.0887741339540948,
+            "RMSE": 0.1025010268758582
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.08119926321082149,
+            "RMSE": 0.09510557756155669
+          },
+          "PowerPilot": {
+            "MAE": 0.08119926321082149,
+            "RMSE": 0.09510557756155669
+          }
+        }
+      },
+      {
+        "date": "2023-11-20",
+        "selected": "Ridge regression",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.12166114583194444,
+            "RMSE": 0.16185870814096898
+          },
+          "3-day hourly mean": {
+            "MAE": 0.12274554784513887,
+            "RMSE": 0.15480431205548997
+          },
+          "Ridge regression": {
+            "MAE": 0.14309878329159212,
+            "RMSE": 0.18032896117972128
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.10823122596881378,
+            "RMSE": 0.12969834854211792
+          },
+          "PowerPilot": {
+            "MAE": 0.14309878329159212,
+            "RMSE": 0.18032896117972128
+          }
+        }
+      },
+      {
+        "date": "2023-11-21",
+        "selected": "Chronos-Bolt Tiny",
+        "scores": {
+          "Seasonal naive": {
+            "MAE": 0.09335443286666667,
+            "RMSE": 0.13555422330818886
+          },
+          "3-day hourly mean": {
+            "MAE": 0.14513436729884258,
+            "RMSE": 0.16995721105910816
+          },
+          "Ridge regression": {
+            "MAE": 0.1554144402456815,
+            "RMSE": 0.18055895202163844
+          },
+          "Chronos-Bolt Tiny": {
+            "MAE": 0.08402033822259586,
+            "RMSE": 0.10262738907322327
+          },
+          "PowerPilot": {
+            "MAE": 0.08402033822259586,
+            "RMSE": 0.10262738907322327
+          }
+        }
+      }
+    ]
+  }
+}

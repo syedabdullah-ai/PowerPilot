@@ -1,0 +1,62 @@
+.proof,
+.recovery {
+  padding: 18px 22px;
+  border-radius: 15px;
+  background: #e2f6f0;
+  border: 1px solid #b7e7db;
+  color: #10554c;
+}
+.recovery {
+  margin: 20px 0;
+}
+.recovery input {
+  width: 100%;
+  accent-color: #007e6d;
+  padding: 0;
+  margin: 14px 0;
+}
+.recovery .item {
+  border-top-color: #b2ded1;
+  margin-top: 12px;
+}
+.recovery small,
+.proof small {
+  color: #36635e;
+}
+.preset {
+  background: white;
+}
+.recovery .primary {
+  padding: 8px 12px;
+}
+.recovery em:not(.warn) {
+  background: #fff;
+}
+@media print {
+  aside,
+  header,
+  footer,
+  button,
+  .recovery input,
+  .recovery .flex,
+  article > section:not(:first-child),
+  .recovery ~ *,
+  section > div.flex {
+    display: none !important;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+  }
+  section,
+  .recovery {
+    border: 0;
+    padding: 0;
+  }
+  .recovery {
+    break-inside: avoid;
+  }
+  article {
+    opacity: 1 !important;
+  }
+}

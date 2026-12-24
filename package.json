@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4",
+    "framer-motion": "^12",
+    "lucide-react": "^0.577.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "recharts": "^3",
+    "tailwindcss": "^4",
+    "vite": "^7"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

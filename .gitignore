@@ -1,0 +1,13 @@
+.deps/
+models/
+*.log
+.ruff_cache/
+testlog.txt
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+data/*.db*
+.streamlit/secrets.toml
+node_modules/
+dist/

@@ -1,0 +1,1362 @@
+import Chat from "./Chat";
+import EnergyLab from "./EnergyLab";
+import { download } from "./energy";
+import { Download, Activity } from "lucide-react";
+
+import Recovery from "./Recovery";
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { motion } from "framer-motion";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ReferenceArea,
+} from "recharts";
+import {
+  LayoutDashboard,
+  House,
+  Route,
+  FlaskConical,
+  ChartNoAxesCombined,
+  Sparkles,
+  Zap,
+  BatteryCharging,
+  Clock3,
+  ArrowUpRight,
+  ArrowRight,
+  RotateCcw,
+  Menu,
+  X,
+  CheckCheck,
+  MapPin,
+  CalendarDays,
+  Plus,
+  Trash2,
+  Pencil,
+  ShieldCheck,
+  Sun,
+  ChevronRight,
+  PlugZap,
+} from "lucide-react";
+import Scene from "./Scene";
+import karachi from "./karachi_results.json";
+import Field, { incoming } from "./Field.jsx";
+import { estimate } from "./field.js";
+import "./style.css";
+const pages = [
+  "Overview",
+  "Household",
+  "Autopilot",
+  "Blackout Lab",
+  "Forecast & Budget",
+  "AI Advisor",
+  "Energy Lab",
+  "Connections & trials",
+];
+const icons = [
+  LayoutDashboard,
+  House,
+  Route,
+  FlaskConical,
+  ChartNoAxesCombined,
+  Sparkles,
+  Activity,
+  PlugZap,
+];
+const clock = (t) =>
+  String(Math.floor(t / 4) % 24).padStart(2, "0") +
+  ":" +
+  String((t % 4) * 15).padStart(2, "0") +
+  (t >= 96 ? " +" + Math.floor(t / 96) + "d" : "");
+const num = (v) =>
+  v == null ? "—" : Number(v.toFixed(2)).toLocaleString("en-US");
+const keys = {
+  household: { name: "", area: "Karachi", budget: 500, tariff: 55 },
+  battery: {
+    voltage: 12,
+    ah: 100,
+    soc: 1,
+    min_soc: 0.5,
+    efficiency: 0.85,
+    inverter_w: 300,
+    peak_w: 0,
+    resistance_mohm: 0,
+    cutoff_v: 0,
+    temperature_c: 25,
+    cold_pct_per_c: 0,
+    peukert: 1,
+    rated_hours: 20,
+  },
+  appliance: {
+    name: "",
+    watts: 60,
+    priority: 3,
+    backup_eligible: 1,
+    startup_extra_w: 0,
+  },
+  need: {
+    member: "",
+    appliance_id: 0,
+    earliest: 72,
+    deadline: 88,
+    duration_min: 60,
+    minimum_minutes: 30,
+    priority: 3,
+    interruptible: 1,
+  },
+  outage: { start: 72, end: 88 },
+};
+const titles = [
+  "Home & budget",
+  "Battery",
+  "Appliances",
+  "Members & needs",
+  "Outage windows",
+];
+const labels = {
+  budget: "Daily budget (PKR)",
+  tariff: "Tariff (PKR/kWh)",
+  ah: "Capacity (Ah)",
+  soc: "Charge (0–1)",
+  min_soc: "Reserve (0–1)",
+  efficiency: "Efficiency (0–1)",
+  inverter_w: "Inverter (W)",
+  voltage: "Source voltage (V)",
+  startup_extra_w: "Extra startup W",
+  peak_w: "Peak W (0 = running rating)",
+  resistance_mohm: "Series resistance (mΩ)",
+  cutoff_v: "Cutoff V (0 = off)",
+  temperature_c: "Battery temperature °C",
+  cold_pct_per_c: "Capacity loss % per °C below 25",
+  peukert: "Peukert exponent (1–2)",
+  rated_hours: "Ah rating period (h)",
+  priority: "Priority (1–5)",
+  appliance_id: "Appliance",
+  duration_min: "Duration (min)",
+  minimum_minutes: "Minimum (min)",
+};
+const times = Array.from({ length: 96 }, (_, i) => (
+  <option key={i} value={i}>
+    {clock(i)}
+  </option>
+));
+function Time({ v, set }) {
+  return (
+    <select value={v} onChange={(e) => set(+e.target.value)}>
+      {times}
+    </select>
+  );
+}
+function Metrics({ a, b }) {
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Measure</th>
+            <th>Fixed</th>
+            <th>Adaptive</th>
+            <th>Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(a.metrics).map(([k, v]) => (
+            <tr key={k}>
+              <td>{k}</td>
+              <td>{num(v)}</td>
+              <td>{num(b.metrics[k])}</td>
+              <td>{v == null ? "—" : num(b.metrics[k] - v)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+function Chart({ rows, second, unit, off = [] }) {
+  return (
+    <div style={{ height: 235 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={rows} margin={{ left: -14, right: 14, top: 16 }}>
+          <defs>
+            <linearGradient id="area" x2="0" y2="1">
+              <stop stopColor="#08b292" stopOpacity=".28" />
+              <stop offset="1" stopColor="#08b292" stopOpacity=".01" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            vertical={false}
+            stroke="#e6ecf2"
+            strokeDasharray="4 4"
+          />
+          <XAxis
+            dataKey="time"
+            minTickGap={32}
+            tickFormatter={(v) => v.slice(-5)}
+            axisLine={false}
+            tickLine={false}
+            tickMargin={10}
+          />
+          <YAxis axisLine={false} tickLine={false} width={58} />
+          <Tooltip formatter={(v) => num(v) + " " + unit} />
+          {off
+            .filter((t) => !off.includes(t - 1))
+            .map((t) => {
+              let j = t;
+              while (off.includes(j)) j++;
+              return (
+                <ReferenceArea
+                  key={t}
+                  x1={clock(t)}
+                  x2={clock(j)}
+                  fill="#ffc968"
+                  fillOpacity={0.18}
+                />
+              );
+            })}
+          {second && (
+            <Area
+              dataKey={second}
+              type="monotone"
+              stroke="#93a0bb"
+              strokeDasharray="5 5"
+              strokeWidth={2}
+              fill="none"
+            />
+          )}
+          <Area
+            type={unit === "W" ? "stepAfter" : "monotone"}
+            dataKey={unit === "W" ? "Adaptive" : "Forecast"}
+            stroke="#009d83"
+            strokeWidth={2.8}
+            fill="url(#area)"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+async function request(url, body) {
+  const r = await fetch(
+    url,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  const x = await r.json();
+  if (!r.ok)
+    throw Error(
+      typeof x.detail === "string" ? x.detail : "Check the form fields.",
+    );
+  return x;
+}
+function App() {
+  const [page, go] = useState(incoming() ? 7 : 0),
+    [mode, modeSet] = useState(incoming() ? "home" : "demo"),
+    [day, dateSet] = useState(
+      new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(
+        new Date(Date.now() + 86400000),
+      ),
+    ),
+    [d, set] = useState(),
+    [err, error] = useState(""),
+    [rev, reload] = useState(0),
+    [menu, open] = useState(false),
+    [start, S] = useState(72),
+    [cut, C] = useState(88),
+    [hours, H] = useState(2),
+    [shock, toggle] = useState(false),
+    [fixed, F] = useState(false),
+    [edit, E] = useState(),
+    [load, L] = useState(100),
+    [busy, B] = useState(false);
+  const url = "/api/" + mode;
+  useEffect(() => {
+    let active = true;
+    error("");
+
+    request(url + "?" + new URLSearchParams({ day, start, cut, hours }))
+      .then((x) => {
+        if (active) set(x);
+      })
+      .catch((e) => active && error(e.message));
+    return () => {
+      active = false;
+    };
+  }, [mode, day, start, cut, hours, rev]);
+  async function send(body) {
+    B(true);
+    error("");
+    try {
+      let x = await request(url, body);
+
+      {
+        E(null);
+        reload((r) => r + 1);
+      }
+    } catch (e) {
+      error(e.message);
+    } finally {
+      B(false);
+    }
+  }
+  function nav(i) {
+    go(i);
+    open(false);
+    error("");
+    window.scrollTo(0, 0);
+  }
+  if (!d) return <div className="p-10">{err || "Loading PowerPilot…"}</div>;
+  const {
+      adaptive: p,
+      fixed: f,
+      forecast: y,
+      energy,
+      need,
+      appliance,
+      score,
+    } = d,
+    h = d.household[0],
+    b = d.battery[0],
+    m = p.metrics,
+    total = need.length,
+    done = m["Tasks complete"],
+    first = p.down[0],
+    left = Math.max(0, energy - m["Reserve draw Wh"]),
+    plan = fixed ? f : p;
+  let end = first;
+  while (p.down.includes(end)) end++;
+  const device = (id) => appliance.find((x) => x.id === id)?.name;
+  const spans = (v) =>
+    v
+      .filter((t) => !v.includes(t - 1))
+      .map((t) => {
+        let j = t;
+        while (v.includes(j)) j++;
+        return clock(t) + " – " + clock(j);
+      })
+      .join(", ");
+  const last = Math.max(
+    96,
+    ...p.down.map((t) => t + 1),
+    ...need.map((r) => r.deadline),
+  );
+  const graph = Array.from({ length: last + 1 }, (_, t) => ({
+    time: clock(t),
+    Adaptive: p.loads[t] || 0,
+    Fixed: f.loads[t] || 0,
+  }));
+  function tasks(q, short = false) {
+    return (
+      <>
+        {!total && (
+          <button onClick={() => nav(1)}>
+            Add household needs <Plus />
+          </button>
+        )}
+        {[...need]
+          .sort((a, b) => (q.slots[a.id][0] ?? 999) - (q.slots[b.id][0] ?? 999))
+          .map((r) => {
+            let v = q.slots[r.id];
+            return (
+              <div className="task" key={r.id}>
+                <div className="avatar">{r.member[0]}</div>
+                <div className="grow">
+                  <strong>
+                    {device(r.appliance_id)} · {r.member}
+                  </strong>
+                  <small>
+                    {spans(v) || "Unscheduled"}{" "}
+                    {q.reasons[r.id] && " · " + q.reasons[r.id]}
+                  </small>
+                  {!short && (
+                    <>
+                      <small>
+                        Requested {clock(r.earliest)} – {clock(r.deadline)} ·
+                        Priority {r.priority} · Minimum {r.minimum_minutes} min
+                      </small>
+                      <div className="track">
+                        {graph.slice(0, -1).map((_, t) => (
+                          <i
+                            key={t}
+                            style={{
+                              background: v.includes(t)
+                                ? q.down.includes(t)
+                                  ? "#f9af43"
+                                  : "#00ac8d"
+                                : "#edf1f6",
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <em className={q.reasons[r.id] ? "warn" : ""}>
+                  {v.length * 15}/{r.duration_min} min
+                </em>
+              </div>
+            );
+          })}
+      </>
+    );
+  }
+  const panel = (title, body, action) => (
+    <section>
+      <div className="row">
+        <h2>{title}</h2>
+        {action}
+      </div>
+      {body}
+    </section>
+  );
+  const stat = (Icon, title, value, sub, color) => (
+    <section className="stat">
+      <div className="flex gap-3 items-center">
+        <span className={color}>
+          <Icon />
+        </span>
+        {title}
+      </div>
+      <h3>{value}</h3>
+      <small>{sub}</small>
+    </section>
+  );
+  const button = (text, i) => (
+    <button className="link" onClick={() => nav(i)}>
+      {text}
+      <ArrowUpRight />
+    </button>
+  );
+  function form(e) {
+    e.preventDefault();
+    const values = {};
+    for (let [k, v] of new FormData(e.target))
+      values[k] = typeof keys[edit.table][k] === "number" ? +v : v;
+    for (let [a, z] of [
+      ["earliest", "deadline"],
+      ["start", "end"],
+    ])
+      if (values[z] <= values[a]) values[z] += 96;
+    send({ action: "save", table: edit.table, id: edit.row.id || 0, values });
+  }
+  return (
+    <>
+      {menu && <div className="veil" onClick={() => open(false)} />}
+      <aside className={menu ? "show" : ""}>
+        <div className="brand">
+          <span>
+            <Zap fill="currentColor" />
+          </span>
+          PowerPilot <sup>AI</sup>
+        </div>
+        <div className="switch">
+          {["demo", "home"].map((k, i) => (
+            <button
+              key={k}
+              disabled={busy}
+              className={mode === k ? "chosen" : ""}
+              onClick={() => {
+                if (mode !== k) {
+                  set(null);
+                  modeSet(k);
+                  open(false);
+                  toggle(false);
+                }
+              }}
+            >
+              {i ? "My home" : "Demo"}
+            </button>
+          ))}
+        </div>
+        {pages.map((v, i) => {
+          let Icon = icons[i];
+          return (
+            <React.Fragment key={v}>
+              {(i === 0 || i === 3) && (
+                <label>{i ? "Insights" : "Workspace"}</label>
+              )}
+              <button
+                className={page === i ? "active" : ""}
+                onClick={() => nav(i)}
+              >
+                <Icon />
+                {v}
+              </button>
+            </React.Fragment>
+          );
+        })}
+        <div className="grow" />
+        {mode === "demo" && (
+          <button
+            onClick={() => {
+              F(false);
+              send({ action: "restore" });
+              toggle(false);
+              S(72);
+              C(88);
+              H(2);
+            }}
+          >
+            <RotateCcw />
+            Restore demo
+          </button>
+        )}
+        <div className="profile">
+          <div className="avatar">{h.name[0]}</div>
+          <div>
+            <b>{h.name}</b>
+            <small>{h.area} · PKT</small>
+          </div>
+        </div>
+      </aside>
+      <main>
+        <header className="row">
+          <div className="flex items-center gap-3">
+            <button
+              className="mobile"
+              aria-label="Menu"
+              onClick={() => open(true)}
+            >
+              <Menu />
+            </button>
+            <h1>{pages[page]}</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <button
+              className="link"
+              onClick={() => download(d, day, mode, spans)}
+            >
+              <Download /> Redacted report
+            </button>
+            <small className="status">
+              <i /> {mode === "demo" ? "Demo household" : "Manual plan"}
+            </small>
+            <input
+              aria-label="Planning day"
+              type="date"
+              value={day}
+              min="2000-01-01"
+              max="2099-12-31"
+              onChange={(e) =>
+                e.target.value &&
+                e.target.validity.valid &&
+                dateSet(e.target.value)
+              }
+            />
+          </div>
+        </header>
+        {err && !edit && <p role="alert">{err}</p>}
+        <motion.article
+          key={page}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+        >
+          {page === 0 && (
+            <>
+              <div className="hero">
+                <Scene />
+                <div className="copy">
+                  <div className="eyebrow">
+                    <MapPin />
+                    {h.area} · DAY PLAN
+                  </div>
+                  <h4>
+                    {!total
+                      ? "Plan your first day"
+                      : done === total
+                        ? "Your day is covered."
+                        : total - done + " needs pending"}
+                  </h4>
+                  <p>
+                    {total
+                      ? done +
+                        " of " +
+                        total +
+                        " tasks fit your schedule with " +
+                        num(left) +
+                        " Wh to spare."
+                      : "Add appliances and needs to calculate a plan."}
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => nav(total ? 2 : 1)}
+                  >
+                    {total ? "View energy plan" : "Set up home"} <ArrowRight />
+                  </button>
+                </div>
+              </div>
+              {total > 0 && (
+                <div className="proof row">
+                  <div>
+                    <b>
+                      Fixed {f.metrics["Tasks complete"]}/{total} → Adaptive{" "}
+                      {done}/{total} on time
+                    </b>
+                    <small>
+                      Same outage and battery · {num(f.metrics["Need-hours"])} →{" "}
+                      {num(m["Need-hours"])} need-hours ·{" "}
+                      {num(f.metrics["Backup Wh"])} → {num(m["Backup Wh"])} Wh
+                      backup
+                    </small>
+                    <small>
+                      Total {num(f.metrics["Total Wh"])} → {num(m["Total Wh"])}{" "}
+                      Wh · Direct grid PKR {num(f.metrics["Direct grid PKR"])} →{" "}
+                      {num(m["Direct grid PKR"])}. Excludes recharging and other
+                      charges.
+                    </small>
+                  </div>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      toggle(true);
+                      nav(3);
+                    }}
+                  >
+                    What if power stays off? <ArrowRight />
+                  </button>
+                </div>
+              )}
+              <div className="stats">
+                {stat(
+                  ShieldCheck,
+                  "Readiness",
+                  score == null ? "—" : score + " / 100",
+                  "Planning heuristic · no safety rating",
+                  "green",
+                )}
+                {stat(
+                  BatteryCharging,
+                  "Usable backup",
+                  num(energy) + " Wh",
+                  num(m["Backup Wh"]) + " Wh allocated",
+                  "blue",
+                )}
+                {stat(
+                  Clock3,
+                  "First outage",
+                  first == null ? "None" : clock(first),
+                  first == null
+                    ? "No window entered"
+                    : "Until " +
+                        clock(end) +
+                        " · " +
+                        num((end - first) / 4) +
+                        " hours",
+                  "amber",
+                )}
+                {stat(
+                  CheckCheck,
+                  "Tasks complete",
+                  done + " / " + total,
+                  num(m["Need-hours"]) + " need-hours served",
+                  "purple",
+                )}
+              </div>
+              <div className="split">
+                {panel(
+                  "Scheduled power",
+                  <>
+                    <div className="legend">
+                      <b>● Adaptive</b>
+                      <span>┄ Fixed</span>
+                      <span>🟨 Outage</span>
+                    </div>
+                    <Chart rows={graph} second="Fixed" unit="W" off={p.down} />
+                  </>,
+                  <small>Watts</small>,
+                )}
+                {panel(
+                  "Backup allocation",
+                  <>
+                    <div
+                      className="ring"
+                      style={{
+                        "--pct":
+                          (energy ? (100 * m["Reserve draw Wh"]) / energy : 0) +
+                          "%",
+                      }}
+                    >
+                      <div>
+                        <BatteryCharging />
+                        <h2>{num(left)} Wh</h2>
+                        <small>Remaining</small>
+                      </div>
+                    </div>
+                    <div className="row">
+                      <small>Allocated</small>
+                      <strong>
+                        {num(m["Reserve draw Wh"])} Wh incl. losses
+                      </strong>
+                    </div>
+                    <div className="row">
+                      <small>Inverter limit</small>
+                      <strong>{b.inverter_w} W</strong>
+                    </div>
+                  </>,
+                  button("Test outage", 3),
+                )}
+              </div>
+              {panel("Daily schedule", tasks(p, true), button("Full plan", 2))}
+              {panel(
+                "Readiness breakdown",
+                <>
+                  {Object.entries(d.parts).map(([k, v]) => (
+                    <div className="row" key={k}>
+                      {k}
+                      <b>{v == null ? "N/A" : num(v * 100) + "%"}</b>
+                    </div>
+                  ))}
+                  <small>
+                    Weights exclude missing data. Backup compares available
+                    energy with preferred outage demand.
+                  </small>
+                </>,
+              )}
+            </>
+          )}
+          {page === 1 && (
+            <>
+              {Object.keys(keys).map((t, i) => (
+                <React.Fragment key={t}>
+                  {panel(
+                    titles[i],
+                    <>
+                      {!d[t].length && <small>No entries yet</small>}
+                      {d[t].map((r, j) => (
+                        <div className="row item" key={j}>
+                          <div>
+                            <strong>
+                              {
+                                [
+                                  h.name + " · " + h.area,
+                                  b.voltage + " V · " + b.ah + " Ah",
+                                  r.name,
+                                  r.member + " · " + device(r.appliance_id),
+                                  clock(r.start) + " – " + clock(r.end),
+                                ][i]
+                              }
+                            </strong>
+                            <small>
+                              {
+                                [
+                                  "Daily budget PKR " +
+                                    h.budget +
+                                    " · PKR " +
+                                    h.tariff +
+                                    "/kWh",
+                                  num(b.soc * 100) +
+                                    "% charged · " +
+                                    num(b.min_soc * 100) +
+                                    "% reserve · " +
+                                    num(b.efficiency * 100) +
+                                    "% efficiency · " +
+                                    b.inverter_w +
+                                    " W inverter · " +
+                                    (b.peak_w || b.inverter_w) +
+                                    " W peak · " +
+                                    b.temperature_c +
+                                    " °C",
+                                  r.watts +
+                                    " W · " +
+                                    (r.backup_eligible
+                                      ? "Backup enabled"
+                                      : "Grid only") +
+                                    " · Priority " +
+                                    r.priority +
+                                    " · " +
+                                    r.startup_extra_w +
+                                    " W extra at startup",
+                                  clock(r.earliest) +
+                                    " – " +
+                                    clock(r.deadline) +
+                                    " · " +
+                                    r.duration_min +
+                                    " min · Priority " +
+                                    r.priority,
+                                  r.source,
+                                ][i]
+                              }
+                            </small>
+                          </div>
+                          <div className="flex">
+                            <button
+                              aria-label={"Edit " + t}
+                              onClick={() => E({ table: t, row: r })}
+                            >
+                              <Pencil />
+                            </button>
+                            {i > 1 && (
+                              <button
+                                aria-label={"Delete " + t}
+                                onClick={() =>
+                                  confirm("Delete this entry?") &&
+                                  send({ action: "delete", table: t, id: r.id })
+                                }
+                              >
+                                <Trash2 />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </>,
+                    i > 1 && (
+                      <button
+                        className="link"
+                        disabled={i === 3 && !appliance.length}
+                        onClick={() =>
+                          E({
+                            table: t,
+                            row:
+                              t === "need"
+                                ? {
+                                    ...keys[t],
+                                    priority: appliance[0].priority,
+                                    appliance_id: appliance[0].id,
+                                  }
+                                : keys[t],
+                          })
+                        }
+                      >
+                        <Plus /> Add {t}
+                      </button>
+                    ),
+                  )}
+                </React.Fragment>
+              ))}
+              {panel(
+                "Estimated runtime",
+                <div className="row">
+                  <label>
+                    Constant watts{" "}
+                    <input
+                      type="number"
+                      min="0"
+                      value={load}
+                      onChange={(e) => L(+e.target.value)}
+                    />
+                  </label>
+                  <b>
+                    {load > b.inverter_w
+                      ? "Above inverter limit"
+                      : load > 0
+                        ? estimate(b, load).problem ||
+                          num(energy / load / estimate(b, load).factor) + " h"
+                        : "—"}
+                  </b>
+                </div>,
+              )}
+            </>
+          )}
+          {page === 2 && (
+            <>
+              {panel(
+                "Daily timeline",
+                <>
+                  <p>
+                    Fixed uses preferred starts. Adaptive compares priority,
+                    deadlines and energy use in 15-minute slots. Green marks
+                    grid supply and amber marks backup.
+                  </p>
+                  {tasks(plan)}
+                </>,
+                <select value={+fixed} onChange={(e) => F(!!+e.target.value)}>
+                  <option value={0}>Adaptive</option>
+                  <option value={1}>Fixed</option>
+                </select>,
+              )}
+              {panel(
+                "Plan comparison",
+                <>
+                  <Metrics a={f} b={p} />
+                  <small>
+                    Need-hours count individual requests. Shared appliances draw
+                    power once.
+                  </small>
+                </>,
+              )}
+            </>
+          )}
+          {page === 3 && (
+            <>
+              {panel(
+                "Unexpected outage",
+                <>
+                  <p>
+                    Merge an extra outage with manual windows. Both plans
+                    preserve elapsed activity.
+                  </p>
+                  <div className="flex gap-3 flex-wrap items-center">
+                    Start <Time v={cut} set={C} /> Duration{" "}
+                    <select value={hours} onChange={(e) => H(+e.target.value)}>
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <option key={i} value={i + 1}>
+                          {i + 1} h
+                        </option>
+                      ))}
+                    </select>
+                    <button className="primary" onClick={() => toggle(!shock)}>
+                      {shock ? "Clear simulation" : "Simulate & replan"}
+                    </button>
+                  </div>
+                  {shock && (
+                    <>
+                      <h3>
+                        {done} → {d.shock[1].metrics["Tasks complete"]} tasks on
+                        time after disruption
+                      </h3>
+                      {d.recovery && (
+                        <Recovery
+                          key={[cut, hours, day, mode].join("-")}
+                          data={d}
+                          day={day}
+                          cut={cut}
+                          hours={hours}
+                          clock={clock}
+                          spans={spans}
+                          device={device}
+                        />
+                      )}
+                      <p>
+                        Original deadlines only. Fixed replays the old plan.
+                        Adaptive reschedules from {clock(cut)}. Both keep
+                        elapsed work.
+                      </p>
+                      <Metrics a={d.shock[0]} b={d.shock[1]} />
+                      {tasks(d.shock[1])}
+                    </>
+                  )}
+                </>,
+              )}
+              {panel(
+                "Blackout rehearsal",
+                <>
+                  <p>
+                    Replace manual windows with one simulated outage. Start time
+                    in Karachi.
+                  </p>
+                  {d.stress?.length > 0 && (
+                    <div className="box">
+                      <h2>What if the last manual outage runs over?</h2>
+                      <p>
+                        On-time tasks if power returns late. Each case keeps
+                        work done before the scheduled return. These are stress
+                        tests, not probabilities.
+                      </p>
+                      <div className="flex flex-wrap gap-4">
+                        {d.stress.map((r) => (
+                          <div key={r.minutes}>
+                            <small>+{r.minutes} min</small>
+                            <strong>
+                              {r.completed}/{total} tasks
+                            </strong>
+                            <small>{num(r.used)} Wh backup</small>
+                          </div>
+                        ))}
+                      </div>
+                      <p>
+                        Worst tested result ·{" "}
+                        {Math.min(...d.stress.map((r) => r.completed))}/{total}{" "}
+                        on time
+                      </p>
+                    </div>
+                  )}
+                  <h3>Separate duration scenarios</h3>
+                  <div className="stats three">
+                    {d.lab.map((r) => (
+                      <div className="box" key={r.Hours}>
+                        <h2>{r.Hours} hours</h2>
+                        <em className={r["Unmet tasks"] ? "warn" : ""}>
+                          {r["Unmet tasks"]} unmet tasks
+                        </em>
+                        {Object.entries(r)
+                          .slice(2)
+                          .map(([k, v]) => (
+                            <div className="row" key={k}>
+                              <small>{k}</small>
+                              <strong>
+                                {typeof v === "boolean"
+                                  ? v
+                                    ? "Yes"
+                                    : "No"
+                                  : num(v)}
+                              </strong>
+                            </div>
+                          ))}
+                      </div>
+                    ))}
+                  </div>
+                  <small>
+                    Sizing assumes all preferred loads within deadlines. Extra
+                    capacity cannot resolve inverter or grid-only conflicts.
+                  </small>
+                </>,
+                <Time v={start} set={S} />,
+              )}
+            </>
+          )}
+          {page === 4 && (
+            <>
+              <section>
+                <div className="row">
+                  <h2>Karachi · Real household benchmark</h2>
+                  <a
+                    href={karachi.source}
+                    className="underline"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    LUMS REWD-P ↗
+                  </a>
+                </div>
+                <p>
+                  November 2023 · {karachi.homes} homes · {karachi.days}{" "}
+                  forecast days · {karachi.hours.toLocaleString()} hourly
+                  predictions
+                </p>
+                <strong>
+                  {(
+                    (1 -
+                      karachi.scores.PowerPilot.MAE /
+                        karachi.scores["Seasonal naive"].MAE) *
+                    100
+                  ).toFixed(1)}
+                  % lower mean absolute error than repeating yesterday.
+                </strong>
+                <p>
+                  Historical research data, separate from your plan. This
+                  compares demand forecasts only. It does not measure battery
+                  runtime or bill savings.
+                </p>
+                <details>
+                  <summary>Compare models and check data quality</summary>
+                  <div className="scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Forecast</th>
+                          <th>MAE (kWh)</th>
+                          <th>RMSE (kWh)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(karachi.scores)
+                          .sort((a, b) => a[1].MAE - b[1].MAE)
+                          .map(([model, s]) => (
+                            <tr key={model}>
+                              <td>{model}</td>
+                              <td>{s.MAE.toFixed(4)}</td>
+                              <td>{s.RMSE.toFixed(4)}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <small>
+                    Each home started with 14 complete days. We forecast the
+                    next 24 hours seven times, updating history after each day.
+                    PowerPilot chose a model using only prior readings. Chronos
+                    alone had the lowest overall error. Four of ten homes lacked
+                    a complete 21-day block in the sample. No missing minutes
+                    were filled.
+                  </small>
+                </details>
+              </section>
+              {panel(
+                "Consumption history",
+                <>
+                  {mode === "home" ? (
+                    <>
+                      <p>
+                        Replace local history with a timestamp,kwh CSV
+                        containing at least 48 consecutive hours.
+                      </p>
+                      <input
+                        type="file"
+                        accept=".csv"
+                        onChange={async (e) => {
+                          const file = e.target.files[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          if (file.size > 5000000)
+                            return error("Choose a CSV under 5 MB.");
+                          if (
+                            !y ||
+                            confirm("Replace existing history with this CSV?")
+                          )
+                            send({ action: "csv", csv: await file.text() });
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <p>
+                      Synthetic demo data. Switch to My home to import your
+                      hourly CSV.
+                    </p>
+                  )}
+                </>,
+                <button
+                  className="link"
+                  onClick={() => E({ table: "household", row: h })}
+                >
+                  Edit tariff <Pencil />
+                </button>,
+              )}
+              {y?.bolt && (
+                <section>
+                  <div className="row">
+                    <h2>Chronos-Bolt Tiny</h2>
+                    <em>{y.bolt.status}</em>
+                  </div>
+                  <small>
+                    {y.model} ·{" "}
+                    {y.metrics[y.model].validation_MAE == null
+                      ? "Fixed baseline for short history"
+                      : "Selected on the penultimate day. Final day reserved for testing."}
+                    All candidates use the same final 24 hours.
+                  </small>
+                  {y.bolt.median ? (
+                    <details>
+                      <summary>Hourly Chronos forecast · kWh</summary>
+                      <small>
+                        Model quantiles, not guaranteed bounds. The selected
+                        model drives your budget.
+                      </small>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Karachi time</th>
+                            <th>P10</th>
+                            <th>Median</th>
+                            <th>P90</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {y.labels.map((v, i) => (
+                            <tr key={v}>
+                              <td>{v}</td>
+                              {["low", "median", "high"].map((k) => (
+                                <td key={k}>{y.bolt[k][i].toFixed(3)}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  ) : (
+                    <p>
+                      Chronos unavailable ({y.bolt.reason}). Install optional
+                      dependencies and run setup_model.py.
+                    </p>
+                  )}
+                </section>
+              )}
+              {y && <Forecast y={y} h={h} panel={panel} />}
+            </>
+          )}
+          {page === 5 && (
+            <Chat
+              key={[mode, day, rev].join("-")}
+              {...{ request, url, day, cut, hours, d, device, spans }}
+            />
+          )}
+          {page === 6 && (
+            <EnergyLab
+              key={[mode, day, rev].join("-")}
+              {...{ d, day, mode, spans }}
+            />
+          )}
+          {page === 7 &&
+            (mode === "home" ? (
+              <Field
+                {...{ d, request, clock, send }}
+                refresh={() => reload((v) => v + 1)}
+              />
+            ) : (
+              <section>
+                <h2>Connect your home</h2>
+                <p>
+                  Import KE cycle times, read a compatible battery monitor and
+                  compare predictions with actual observations. Field records
+                  are separate from the demo.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    set(null);
+                    modeSet("home");
+                    toggle(false);
+                  }}
+                >
+                  Switch to My home
+                </button>
+              </section>
+            ))}
+          <footer>
+            Karachi time · Manual estimates only · No live utility data,
+            recharging or hardware control. Do not rely on these estimates for
+            medical equipment.
+          </footer>
+        </motion.article>
+      </main>
+      {edit && (
+        <div className="veil center">
+          <section className="modal">
+            <div className="row">
+              <h2>
+                {!edit.row.id && !edit.row.household_id ? "Add" : "Edit"}{" "}
+                {edit.table}
+              </h2>
+              <button
+                onClick={() => {
+                  E(null);
+                  error("");
+                }}
+              >
+                <X />
+              </button>
+            </div>
+            <form onSubmit={form}>
+              {edit.table === "battery" && (
+                <small>
+                  Use manufacturer or measured parameters. Defaults disable sag,
+                  cold and rate losses. Peak and running limits are checked
+                  separately. This is a planning estimate only.
+                </small>
+              )}
+              {Object.keys(keys[edit.table]).map((k) => {
+                let v = edit.row[k];
+                return (
+                  <label key={k}>
+                    {labels[k] || k.replaceAll("_", " ")}
+                    {["start", "end", "earliest", "deadline"].includes(k) ? (
+                      <select name={k} defaultValue={v % 96}>
+                        {times}
+                      </select>
+                    ) : k === "appliance_id" ? (
+                      <select
+                        name={k}
+                        defaultValue={v}
+                        onChange={(e) =>
+                          (e.target.form.elements.priority.value =
+                            appliance.find(
+                              (a) => a.id === +e.target.value,
+                            ).priority)
+                        }
+                      >
+                        {appliance.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : ["interruptible", "backup_eligible"].includes(k) ? (
+                      <select name={k} defaultValue={v}>
+                        <option value={1}>Yes</option>
+                        <option value={0}>No</option>
+                      </select>
+                    ) : (
+                      <input
+                        name={k}
+                        defaultValue={v}
+                        required
+                        type={typeof v === "number" ? "number" : "text"}
+                        min={k === "temperature_c" ? -60 : 0}
+                        step={k.includes("min") && k !== "min_soc" ? 15 : "any"}
+                      />
+                    )}
+                  </label>
+                );
+              })}
+              {["need", "outage"].includes(edit.table) && (
+                <small>
+                  End at or before start means next day. Priorities 4 and 5 are
+                  essential.
+                </small>
+              )}
+              {err && <p role="alert">{err}</p>}
+              <button className="primary" disabled={busy}>
+                Save changes
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+function Forecast({ y, h, panel }) {
+  let sum = y.values.reduce((a, b) => a + b, 0),
+    cost = sum * h.tariff,
+    peak = Math.max(...y.values);
+  return (
+    <>
+      {panel(
+        "Next 24 hours",
+        <>
+          <p>
+            {y.source} · {y.model} · Green forecast vs previous day in grey
+            (kWh)
+          </p>
+          <Chart
+            rows={y.values.map((Forecast, i) => ({
+              time: y.labels[i],
+              Forecast,
+              Previous: y.previous[i],
+            }))}
+            second="Previous"
+            unit="kWh"
+          />
+          <h2>
+            {num(sum)} kWh · PKR {num(cost)}
+          </h2>
+          <p>
+            Energy only at PKR {h.tariff}/kWh · PKR{" "}
+            {num(Math.abs(cost - h.budget))}{" "}
+            {cost > h.budget ? "over" : "under"} budget
+          </p>
+          <em className="warn">
+            Peak {y.labels[y.values.indexOf(peak)]} · {num(peak)} kWh
+          </em>
+        </>,
+      )}
+      {panel(
+        "Forecast accuracy · kWh",
+        <>
+          {Object.entries(y.metrics).map(([k, v]) => (
+            <p key={k}>
+              <strong>
+                {k}
+                {k === y.model ? " · Selected" : ""}
+              </strong>
+              <small>
+                Validation MAE {v.validation_MAE?.toFixed(4) ?? "N/A"} · Final
+                test MAE {v.MAE.toFixed(4)} · Final test RMSE{" "}
+                {v.RMSE.toFixed(4)}
+              </small>
+            </p>
+          ))}
+          <small>
+            At 72+ hours we select by validation MAE, then evaluate on the next
+            24 hours. The three-day mean needs 120 hours and ridge regression
+            needs 216 hours. One test day cannot establish field accuracy.
+            Statistical demand forecasts do not predict outages.
+          </small>
+        </>,
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
+import "./recovery.css";

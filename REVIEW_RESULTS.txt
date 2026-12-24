@@ -1,0 +1,200 @@
+﻿....................................................                     [100%]
+52 passed in 40.71s
+TAP version 13
+# Subtest: runtime countdown and reserve
+ok 1 - runtime countdown and reserve
+  ---
+  duration_ms: 4.5536
+  type: 'test'
+  ...
+# Subtest: overload, grid-only, empty and grid supply
+ok 2 - overload, grid-only, empty and grid supply
+  ---
+  duration_ms: 0.7246
+  type: 'test'
+  ...
+# Subtest: portable report escapes user input
+ok 3 - portable report escapes user input
+  ---
+  duration_ms: 2.5354
+  type: 'test'
+  ...
+# Subtest: fractional Wh rounding
+ok 4 - fractional Wh rounding
+  ---
+  duration_ms: 0.531
+  type: 'test'
+  ...
+# Subtest: startup peak separate from running power and runtime
+ok 5 - startup peak separate from running power and runtime
+  ---
+  duration_ms: 0.9404
+  type: 'test'
+  ...
+# Subtest: redact identifiers in plan and snapshot
+ok 6 - redact identifiers in plan and snapshot
+  ---
+  duration_ms: 0.6204
+  type: 'test'
+  ...
+# Subtest: KE time-only preview and midnight
+ok 7 - KE time-only preview and midnight
+  ---
+  duration_ms: 8.0224
+  type: 'test'
+  ...
+# Subtest: VE.Direct binary checksum, broken frames and split reads
+ok 8 - VE.Direct binary checksum, broken frames and split reads
+  ---
+  duration_ms: 4.7032
+  type: 'test'
+  ...
+# Subtest: rate loss, sag cutoff and simultaneous peak
+ok 9 - rate loss, sag cutoff and simultaneous peak
+  ---
+  duration_ms: 3.5083
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 314.205
+{
+  "data": "Synthetic seed, 336 hours. Train 288, validation 24, test 24.",
+  "selected": "Ridge regression",
+  "model_metrics": {
+    "Seasonal naive": {
+      "MAE": 0.06749999999999999,
+      "RMSE": 0.06819090848492927,
+      "validation_MAE": 0.06916666666666665
+    },
+    "3-day hourly mean": {
+      "MAE": 0.043611111111111094,
+      "RMSE": 0.04881939505292268,
+      "validation_MAE": 0.043055555555555534
+    },
+    "Ridge regression": {
+      "MAE": 0.027753273892282857,
+      "RMSE": 0.04419106852358114,
+      "validation_MAE": 0.026152411922844978
+    },
+    "Chronos-Bolt Tiny": {
+      "MAE": 0.0294791330397129,
+      "RMSE": 0.03876333447176301,
+      "validation_MAE": 0.03774076153834661
+    }
+  },
+  "chronos": "Local CPU",
+  "fixed": {
+    "Tasks complete": 4,
+    "Need-hours": 12.0,
+    "Essential %": 100.0,
+    "Backup hours served": 4.0,
+    "Backup Wh": 510.0,
+    "Reserve draw Wh": 510.0,
+    "Total Wh": 510.0,
+    "Direct grid Wh": 0.0,
+    "Direct grid PKR": 0.0
+  },
+  "adaptive": {
+    "Tasks complete": 6,
+    "Need-hours": 16.0,
+    "Essential %": 100.0,
+    "Backup hours served": 3.0,
+    "Backup Wh": 420.0,
+    "Reserve draw Wh": 420.0,
+    "Total Wh": 1420.0,
+    "Direct grid Wh": 1000.0,
+    "Direct grid PKR": 55.0
+  },
+  "readiness": 74,
+  "surprise": [
+    {
+      "Tasks complete": 3,
+      "Need-hours": 11.5,
+      "Essential %": 75.0,
+      "Backup hours served": 5.0,
+      "Backup Wh": 510.0,
+      "Reserve draw Wh": 510.0,
+      "Total Wh": 510.0,
+      "Direct grid Wh": 0.0,
+      "Direct grid PKR": 0.0
+    },
+    {
+      "Tasks complete": 3,
+      "Need-hours": 11.5,
+      "Essential %": 75.0,
+      "Backup hours served": 5.0,
+      "Backup Wh": 510.0,
+      "Reserve draw Wh": 510.0,
+      "Total Wh": 510.0,
+      "Direct grid Wh": 0.0,
+      "Direct grid PKR": 0.0
+    }
+  ],
+  "recovery": {
+    "offers": [
+      {
+        "id": 6,
+        "slots": [
+          96,
+          97,
+          98,
+          99
+        ],
+        "delay": 60,
+        "device": 5,
+        "grid_wh": 550.0
+      },
+      {
+        "id": 3,
+        "slots": [
+          96,
+          97,
+          98,
+          99,
+          100,
+          101
+        ],
+        "delay": 90,
+        "device": 3,
+        "grid_wh": 180.0
+      }
+    ],
+    "locked": [
+      1
+    ]
+  },
+  "delayed_return": [
+    {
+      "minutes": 0,
+      "completed": 6,
+      "used": 420.0
+    },
+    {
+      "minutes": 30,
+      "completed": 5,
+      "used": 502.5
+    },
+    {
+      "minutes": 60,
+      "completed": 4,
+      "used": 510.0
+    },
+    {
+      "minutes": 90,
+      "completed": 3,
+      "used": 502.5
+    },
+    {
+      "minutes": 120,
+      "completed": 3,
+      "used": 510.0
+    }
+  ]
+}
