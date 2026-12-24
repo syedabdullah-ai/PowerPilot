@@ -21,6 +21,10 @@ For a source-only checkout, run npm.cmd ci and npm.cmd run build before pytest.
 
 From the project folder use ./run.ps1 and visit http://127.0.0.1:8765. For a clean installation install requirements.txt first and use Node 22.12+ with npm. Rebuild after UI changes with `npm.cmd run build`. FastAPI serves dist and the API from one local port. Both versions share SQLite files.
 
+### Netlify-only public hackathon demo
+
+The Netlify build uses the same Python scheduling, simulation, SQLite, and statistical forecasting logic in a browser Web Worker via Pyodide. It needs no server account or card. First load downloads the Python runtime; changes remain only in the current browser workspace. The offline advisor works; online Groq and optional Chronos weights are not included in the browser. The local React + FastAPI version is unchanged.
+
 ### Public hackathon hosting (Netlify + FastAPI)
 
 Use `uvicorn public_api:api --host 0.0.0.0 --port $PORT` on the API host and install `requirements-api.txt`. Set `FRONTEND_ORIGIN` to the exact Netlify site origin. Set Netlify build environment variables `VITE_API_BASE_URL` to the API origin and `VITE_PUBLIC_SESSION=1`. The public API requires an unguessable temporary bearer token on all household endpoints, creates separate SQLite workspaces per session, and disables online advisor requests. Data is temporary and may reset on refresh, expiry or server restart. Use fictional household information only. The original local `server:api` is not intended for a public Internet deployment.

@@ -12,6 +12,7 @@ export default function Chat({
   spans,
 }) {
   const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
+  const browserRuntime = import.meta.env.VITE_BROWSER_RUNTIME === "1";
   const [urdu, lang] = useState(true),
     [online, connect] = useState(false),
     [list, set] = useState([]),
@@ -60,7 +61,7 @@ export default function Chat({
         <input
           type="checkbox"
           checked={online}
-          disabled={busy || publicSession}
+          disabled={busy || publicSession || browserRuntime}
           onChange={(e) => connect(e.target.checked)}
         />{" "}
         Use Groq for question understanding

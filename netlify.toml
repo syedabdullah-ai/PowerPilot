@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  VITE_BROWSER_RUNTIME = "1"
 
 [[redirects]]
   from = "/*"

@@ -49,7 +49,34 @@ import Field, { incoming } from "./Field.jsx";
 import { estimate } from "./field.js";
 import "./style.css";
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const browserRuntime = import.meta.env.VITE_BROWSER_RUNTIME === "1";
 const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
+let localWorker;
+let localRequestId = 0;
+const localRequests = new Map();
+function browserRequest(url, body) {
+  if (!localWorker) {
+    localWorker = new Worker(new URL("./python-worker.js", import.meta.url), {type: "module"});
+    localWorker.onmessage = ({data}) => {
+      const item = localRequests.get(data.id);
+      if (!item) return;
+      localRequests.delete(data.id);
+      if (data.error) item.reject(Error(data.error));
+      else item.resolve(data.result);
+    };
+    localWorker.onerror = (error) => {
+      for (const item of localRequests.values()) item.reject(Error(error.message || "Python engine failed to load."));
+      localRequests.clear();
+      localWorker.terminate();
+      localWorker = null;
+    };
+  }
+  return new Promise((resolve, reject) => {
+    const id = ++localRequestId;
+    localRequests.set(id, {resolve,reject});
+    localWorker.postMessage({id,url,body});
+  });
+}
 let sessionToken = null;
 let pendingSession = null;
 
@@ -262,6 +289,7 @@ function Chart({ rows, second, unit, off = [] }) {
   );
 }
 async function request(url, body, retry = true) {
+  if (browserRuntime) return browserRequest(url, body);
   const headers = body ? {"Content-Type": "application/json"} : {};
   if (publicSession) headers.Authorization = "Bearer " + await getSessionToken();
   const r = await fetch(apiBaseUrl + url, {
@@ -336,7 +364,7 @@ function App() {
     error("");
     window.scrollTo(0, 0);
   }
-  if (!d) return <div className="p-10">{err || "Loading PowerPilot…"}</div>;
+  if (!d) return <div className="p-10">{err || (browserRuntime ? "Loading PowerPilot Python engine… First visit may take a minute." : "Loading PowerPilot…")}</div>;
   const {
       adaptive: p,
       fixed: f,
@@ -1225,6 +1253,7 @@ function App() {
               </section>
             ))}
           <footer>
+            {browserRuntime && <p>Public hackathon demo · Python runs locally in this browser, with a temporary workspace. Refresh resets your changes. The offline advisor is available.</p>}
             {publicSession && <p>Public hackathon demo · Temporary isolated workspace. Use fictional household details only; data resets when this page is refreshed or the server restarts.</p>}
             Karachi time · Manual estimates only · No live utility data,
             recharging or hardware control. Do not rely on these estimates for
