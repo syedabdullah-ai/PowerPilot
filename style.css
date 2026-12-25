@@ -55,21 +55,19 @@ aside {
   color: white;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   font-weight: 720;
   padding-left: 9px;
 }
-.brand span,
+.brand-mark {width:40px;height:40px;flex:none;filter:drop-shadow(0 4px 8px #0004);}
+.brand-wordmark {line-height:1.04;white-space:nowrap;letter-spacing:-.8px;}
+.brand-wordmark small {display:block;font-size:8px;letter-spacing:1.8px;font-weight:700;color:#91b5bf;margin-top:5px;}
 .stat span {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   border-radius: 11px;
-}
-.brand span {
-  background: #47e1c2;
-  color: #102337;
 }
 .brand sup {
   font-size: 11px;

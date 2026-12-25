@@ -28,7 +28,6 @@ import {
   FlaskConical,
   ChartNoAxesCombined,
   Sparkles,
-  Zap,
   BatteryCharging,
   Clock3,
   ArrowUpRight,
@@ -541,10 +540,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
       {menu && <div className="veil" onClick={() => open(false)} />}
       <aside className={menu ? "show" : ""}>
         <div className="brand">
-          <span>
-            <Zap fill="currentColor" />
-          </span>
-          PowerPilot <sup>AI</sup>
+          <img className="brand-mark" src="/powerpilot-logo.svg" alt="" width="40" height="40" />
+          <div className="brand-wordmark">PowerPilot <sup>AI</sup><small>SMART ENERGY</small></div>
         </div>
         <div className="switch">
           {["demo", "home"].map((k, i) => (

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PowerPilot AI home energy logo">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#6cf2d5"/>
+      <stop offset="1" stop-color="#21bfa9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#a)"/>
+  <path d="M11 29 32 11l21 18M16 26v24h32V26" fill="none" stroke="#102337" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 20 24 35h9l-3 12 13-17H33l1-10z" fill="#102337" stroke="#102337" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M12 54h40" stroke="#e1fff6" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+</svg>
