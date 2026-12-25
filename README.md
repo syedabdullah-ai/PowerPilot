@@ -23,7 +23,7 @@ From the project folder use ./run.ps1 and visit http://127.0.0.1:8765. For a cle
 
 ### Netlify-only public hackathon demo
 
-The Netlify build uses the same Python scheduling, simulation, SQLite, and statistical forecasting logic in a browser Web Worker via Pyodide. It needs no server account or card. First load downloads the Python runtime; changes remain only in the current browser workspace. The offline advisor works; online Groq and optional Chronos weights are not included in the browser. The local React + FastAPI version is unchanged.
+The Netlify build uses the same Python scheduling, simulation, SQLite, and statistical forecasting logic in a browser Web Worker via Pyodide. It needs no server account or card. First load downloads the Python runtime. Both My Home and Demo changes are saved as separate versioned SQLite snapshots in this site’s browser localStorage after each successful edit, then restored on refresh or reopen. The selected workspace and planning date are remembered. Restore Demo resets the demo only; it never changes My Home. The data stays in the same browser profile, is not synced to other devices, and is removed if site storage is cleared. Storage quota or a blocked browser setting can prevent saving; the app reports that instead of claiming success. The offline advisor works; online Groq and optional Chronos weights are not included in the browser. The local React + FastAPI version is unchanged.
 
 ### Public hackathon hosting (Netlify + FastAPI)
 

@@ -1,3 +1,4 @@
+import {workspaceFor, readSnapshot, saveSnapshot, readWorkspace, saveWorkspace, readDay, saveDay} from "./home-storage.js";
 import PowerAlerts from "./PowerAlerts.jsx";
 import Chat from "./Chat";
 import EnergyLab from "./EnergyLab";
@@ -55,15 +56,37 @@ const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
 let localWorker;
 let localRequestId = 0;
 const localRequests = new Map();
+let requestQueue = Promise.resolve();
+function localSiteStorage() {
+  try { return window.localStorage; } catch { return null; }
+}
 function browserRequest(url, body) {
+  // Queue requests so a read cannot overtake the localStorage commit of a
+  // preceding write. Web Locks additionally serialize each workspace across tabs.
+  const run = () => {
+    const execute = () => workerRequest(url, body);
+    const workspace = workspaceFor(url);
+    if (workspace && navigator.locks?.request) {
+      return navigator.locks.request("powerpilot-" + workspace + "-v1", execute);
+    }
+    return execute();
+  };
+  const result = requestQueue.then(run, run);
+  requestQueue = result.catch(() => {});
+  return result;
+}
+function workerRequest(url, body) {
   if (!localWorker) {
     localWorker = new Worker(new URL("./python-worker.js", import.meta.url), {type: "module"});
     localWorker.onmessage = ({data}) => {
       const item = localRequests.get(data.id);
       if (!item) return;
       localRequests.delete(data.id);
-      if (data.error) item.reject(Error(data.error));
-      else item.resolve(data.result);
+      if (data.error) {item.reject(Error(data.error)); return;}
+      try {
+        if (data.snapshot) saveSnapshot(localSiteStorage(), item.workspace, item.previous, data.snapshot);
+        item.resolve(data.result);
+      } catch (error) { item.reject(error); }
     };
     localWorker.onerror = (error) => {
       for (const item of localRequests.values()) item.reject(Error(error.message || "Python engine failed to load."));
@@ -74,8 +97,10 @@ function browserRequest(url, body) {
   }
   return new Promise((resolve, reject) => {
     const id = ++localRequestId;
-    localRequests.set(id, {resolve,reject});
-    localWorker.postMessage({id,url,body});
+    const workspace = workspaceFor(url);
+    const previous = workspace ? readSnapshot(localSiteStorage(), workspace) : null;
+    localRequests.set(id, {resolve,reject,previous,workspace});
+    localWorker.postMessage({id,url,body,snapshot:previous});
   });
 }
 let sessionToken = null;
@@ -311,9 +336,9 @@ async function request(url, body, retry = true) {
 }
 function App() {
   const [page, go] = useState(incoming() ? 7 : 0),
-    [mode, modeSet] = useState(incoming() ? "home" : "demo"),
+    [mode, modeSet] = useState(() => incoming() ? "home" : browserRuntime ? readWorkspace(localSiteStorage()) : "demo"),
     [day, dateSet] = useState(
-      new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(
+      (browserRuntime && readDay(localSiteStorage())) || new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(
         new Date(Date.now() + 86400000),
       ),
     ),
@@ -330,6 +355,8 @@ function App() {
     [load, L] = useState(100),
     [busy, B] = useState(false);
   const url = "/api/" + mode;
+  useEffect(() => { if (browserRuntime) saveWorkspace(localSiteStorage(), mode); }, [mode]);
+  useEffect(() => { if (browserRuntime) saveDay(localSiteStorage(), day); }, [day]);
   useEffect(() => {
     let active = true;
     error("");
@@ -365,7 +392,7 @@ function App() {
     error("");
     window.scrollTo(0, 0);
   }
-  if (!d) return <div className="p-10">{err || (browserRuntime ? "Loading PowerPilot Python engine… First visit may take a minute." : "Loading PowerPilot…")}</div>;
+  if (!d) return <div className="p-10">{err || (browserRuntime ? "Loading PowerPilot Python engine… First visit may take a minute." : "Loading PowerPilot…")}{err && mode === "home" && <button className="primary ml-3" onClick={() => {modeSet("demo"); go(0);}}>Open Demo</button>}</div>;
   const {
       adaptive: p,
       fixed: f,
@@ -589,7 +616,7 @@ function App() {
               <Download /> Redacted report
             </button>
             <small className="status">
-              <i /> {mode === "demo" ? "Demo household" : "Manual plan"}
+              <i /> {mode === "demo" ? "Demo household" : browserRuntime ? "Local workspace" : "Manual plan"}
             </small>
             <input
               aria-label="Planning day"
@@ -1255,7 +1282,7 @@ function App() {
               </section>
             ))}
           <footer>
-            {browserRuntime && <p>Public hackathon demo · Python runs locally in this browser, with a temporary workspace. Refresh resets your changes. The offline advisor is available.</p>}
+            {browserRuntime && <p>Python and SQLite run locally in this browser. My Home and Demo changes are saved separately on this device after each successful edit. Restore demo resets only the demo. No cloud account or cross-device sync; clearing site data removes saved data. The offline advisor is available.</p>}
             {publicSession && <p>Public hackathon demo · Temporary isolated workspace. Use fictional household details only; data resets when this page is refreshed or the server restarts.</p>}
             Karachi time · Manual estimates only · No live utility data,
             recharging or hardware control. Do not rely on these estimates for

@@ -1,3 +1,4 @@
+import {base64ToBytes, workspaceFor, isWorkspaceMutation} from "./home-storage.js";
 // The original Python algorithms run in an isolated Web Worker; no server or
 // visitor data is sent to a remote backend. The pinned runtime supplies Python.
 const sourceFiles = import.meta.glob(
@@ -25,10 +26,27 @@ self.onmessage = ({data}) => {
     try {
       engine ||= startEngine();
       const py = await engine;
+      const workspace = workspaceFor(data.url);
+      const databasePath = workspace ? "/powerpilot/data/" + workspace + ".db" : null;
+      // Restore the latest committed snapshot for every workspace request. If an
+      // earlier save failed, this also rolls back the unsaved in-memory edit.
+      if (workspace) {
+        if (data.snapshot != null) {
+          const bytes = base64ToBytes(data.snapshot);
+          py.FS.writeFile(databasePath, bytes);
+        } else if (py.FS.analyzePath(databasePath).exists) {
+          py.FS.unlink(databasePath);
+        }
+      }
       const run = py.globals.get("dispatch");
       try {
         const result = JSON.parse(run(JSON.stringify({url: data.url, body: data.body ?? null})));
-        self.postMessage({id: data.id, result});
+        if (isWorkspaceMutation(data.url, data.body)) {
+          // dispatch closes every SQLite connection before returning, so the
+          // file contains the committed transaction and no open journal.
+          const bytes = py.FS.readFile(databasePath);
+          self.postMessage({id: data.id, result, snapshot: bytes}, [bytes.buffer]);
+        } else self.postMessage({id: data.id, result});
       } finally { run.destroy(); }
     } catch (error) {
       self.postMessage({id: data.id, error: String(error.message || error)});
