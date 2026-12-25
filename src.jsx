@@ -603,10 +603,10 @@ function App() {
                 dateSet(e.target.value)
               }
             />
+            <PowerAlerts day={day} down={p.down} mode={mode} ready={d.alertDay === day && d.alertMode === mode && d.alertRev === rev && !busy} />
           </div>
         </header>
         {err && !edit && <p role="alert">{err}</p>}
-        <PowerAlerts day={day} down={p.down} mode={mode} showPanel={page === 0} ready={d.alertDay === day && d.alertMode === mode && d.alertRev === rev && !busy} />
         <motion.article
           key={page}
           initial={{ opacity: 0, y: 6 }}

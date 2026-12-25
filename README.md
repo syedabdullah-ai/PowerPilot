@@ -108,6 +108,6 @@ Across 1,008 test hours in November 2023, PowerPilot MAE was 0.1241 kWh against 
 
 ### 15-minute scheduled power alerts
 
-The Overview alert panel lists the start and expected return of each merged manual or imported outage window in Karachi time. Select the planning date and workspace, then enable reminders. Keep the app open and permit browser notifications; the in-app alert also works without notification permission. The test button demonstrates the alert without requiring an actual outage. Browser sleep or tab throttling can delay delivery.
+The notification bell in the dashboard header opens an alert panel that lists the start and expected return of each merged manual or imported outage window in Karachi time. Select the planning date and workspace, then enable reminders. Keep the app open and permit browser notifications; the in-app alert also works without notification permission. The test button demonstrates the alert without requiring an actual outage. Browser sleep or tab throttling can delay delivery.
 
 For alerts with the app closed, export the calendar events (ICS), import them into a calendar and confirm the 15-minute notifications. Configure email or phone notifications in the calendar service if supported; PowerPilot itself does not send email or SMS. Exported events are snapshots, so update/remove old events if the schedule changes. Demo alerts are labeled as demo. No live grid status or outage predictions are implied.

@@ -579,3 +579,16 @@ footer {
     padding-top: 9px;
   }
 }
+
+/* Scheduled reminders live in the header, not in the dashboard layout. */
+.power-alerts { position: relative; flex: none; }
+.power-alert-toggle { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); background: white; border-radius: 10px; position: relative; color: #007e6d; padding: 0; }
+.power-alert-dot { position: absolute; width: 9px; height: 9px; right: 5px; top: 5px; background: #10b981; border-radius: 50%; border: 1px solid white; }
+.power-alert-panel { position: absolute; right: 0; top: calc(100% + 10px); width: min(425px, calc(100vw - 24px)); max-height: min(580px, 78vh); overflow: auto; z-index: 8; background: white; box-shadow: 0 15px 44px #10233726; }
+.power-alert-panel .row { align-items: flex-start; }
+.power-alert-panel .box { margin: 12px 0; }
+.power-alert-panel small { display: block; line-height: 1.5; }
+.power-alert-panel button { border: 1px solid var(--line); }
+.power-alert-toast { position: fixed; right: 18px; bottom: 18px; width: min(425px, calc(100vw - 36px)); z-index: 10; box-shadow: 0 12px 40px #10233726; border: 1px solid #d97706; background: white; }
+.power-alert-toast svg { display: inline; vertical-align: middle; }
+@media(max-width: 680px) { .power-alert-panel { position: fixed; top: 72px; right: 12px; } }
