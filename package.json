@@ -6,6 +6,7 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4",
+    "firebase": "^13.5.1",
     "framer-motion": "^12",
     "lucide-react": "^0.577.0",
     "react": "^19",

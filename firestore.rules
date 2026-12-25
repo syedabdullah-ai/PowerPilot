@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /workspaces/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      }
+      function validSnapshot() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['snapshot', 'codec', 'version'])
+          && d.keys().hasOnly(['snapshot', 'codec', 'version'])
+          && d.snapshot is string && d.snapshot.size() <= 900000 && d.snapshot.size() > 0
+          && d.codec in ['gzip', 'raw'] && d.version is int;
+      }
+      allow get: if owner();
+      allow create: if owner() && validSnapshot() && request.resource.data.version == 1;
+      allow update: if owner() && validSnapshot() && request.resource.data.version == resource.data.version + 1;
+      allow delete: if owner();
+    }
+  }
+}

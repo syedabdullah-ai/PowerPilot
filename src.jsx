@@ -1,3 +1,5 @@
+import Account from "./Account.jsx";
+import {accountAuth, watchAccount, requireCurrentAccount, loadCloudSnapshot, saveCloudSnapshot} from "./account-store.js";
 import {workspaceFor, readSnapshot, saveSnapshot, readWorkspace, saveWorkspace, readDay, saveDay} from "./home-storage.js";
 import PowerAlerts from "./PowerAlerts.jsx";
 import Chat from "./Chat";
@@ -63,11 +65,16 @@ function localSiteStorage() {
 function browserRequest(url, body) {
   // Queue requests so a read cannot overtake the localStorage commit of a
   // preceding write. Web Locks additionally serialize each workspace across tabs.
+  const workspace = workspaceFor(url);
+  const uid = workspace === "home" ? accountAuth?.currentUser?.uid ?? null : null;
   const run = () => {
-    const execute = () => workerRequest(url, body);
-    const workspace = workspaceFor(url);
+    const execute = async () => {
+      if (workspace === "home") requireCurrentAccount(uid);
+      const cloud = uid ? await loadCloudSnapshot(uid) : null;
+      return workerRequest(url, body, workspace, uid, cloud);
+    };
     if (workspace && navigator.locks?.request) {
-      return navigator.locks.request("powerpilot-" + workspace + "-v1", execute);
+      return navigator.locks.request("powerpilot-" + workspace + "-" + (uid ?? "local") + "-v1", execute);
     }
     return execute();
   };
@@ -75,16 +82,20 @@ function browserRequest(url, body) {
   requestQueue = result.catch(() => {});
   return result;
 }
-function workerRequest(url, body) {
+function workerRequest(url, body, workspace, uid, cloud) {
   if (!localWorker) {
     localWorker = new Worker(new URL("./python-worker.js", import.meta.url), {type: "module"});
-    localWorker.onmessage = ({data}) => {
+    localWorker.onmessage = async ({data}) => {
       const item = localRequests.get(data.id);
       if (!item) return;
       localRequests.delete(data.id);
       if (data.error) {item.reject(Error(data.error)); return;}
       try {
-        if (data.snapshot) saveSnapshot(localSiteStorage(), item.workspace, item.previous, data.snapshot);
+        if (item.workspace === "home") requireCurrentAccount(item.uid);
+        if (data.snapshot) {
+          if (item.uid) await saveCloudSnapshot(item.uid,item.version,data.snapshot);
+          else saveSnapshot(localSiteStorage(), item.workspace, item.previous, data.snapshot);
+        }
         item.resolve(data.result);
       } catch (error) { item.reject(error); }
     };
@@ -97,9 +108,8 @@ function workerRequest(url, body) {
   }
   return new Promise((resolve, reject) => {
     const id = ++localRequestId;
-    const workspace = workspaceFor(url);
-    const previous = workspace ? readSnapshot(localSiteStorage(), workspace) : null;
-    localRequests.set(id, {resolve,reject,previous,workspace});
+    const previous = uid ? cloud.snapshot : workspace ? readSnapshot(localSiteStorage(), workspace) : null;
+    localRequests.set(id, {resolve,reject,previous,workspace,uid,version:cloud?.version});
     localWorker.postMessage({id,url,body,snapshot:previous});
   });
 }
@@ -334,9 +344,9 @@ async function request(url, body, retry = true) {
     );
   return x;
 }
-function App() {
+function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
   const [page, go] = useState(incoming() ? 7 : 0),
-    [mode, modeSet] = useState(() => incoming() ? "home" : browserRuntime ? readWorkspace(localSiteStorage()) : "demo"),
+    [mode, modeSet] = useState(() => session.user ? (session.verified ? "home" : "demo") : incoming() ? "home" : browserRuntime ? readWorkspace(localSiteStorage()) : "demo"),
     [day, dateSet] = useState(
       (browserRuntime && readDay(localSiteStorage())) || new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(
         new Date(Date.now() + 86400000),
@@ -355,7 +365,7 @@ function App() {
     [load, L] = useState(100),
     [busy, B] = useState(false);
   const url = "/api/" + mode;
-  useEffect(() => { if (browserRuntime) saveWorkspace(localSiteStorage(), mode); }, [mode]);
+  useEffect(() => { if (browserRuntime && !session.user) saveWorkspace(localSiteStorage(), mode); }, [mode, session.user]);
   useEffect(() => { if (browserRuntime) saveDay(localSiteStorage(), day); }, [day]);
   useEffect(() => {
     let active = true;
@@ -544,6 +554,7 @@ function App() {
               className={mode === k ? "chosen" : ""}
               onClick={() => {
                 if (mode !== k) {
+                  if (k === "home" && session.user && !session.verified) {error("Verify your email using the account menu to open My Home.");return;}
                   set(null);
                   modeSet(k);
                   open(false);
@@ -616,7 +627,7 @@ function App() {
               <Download /> Redacted report
             </button>
             <small className="status">
-              <i /> {mode === "demo" ? "Demo household" : browserRuntime ? "Local workspace" : "Manual plan"}
+              <i /> {mode === "demo" ? "Demo household" : session.user && session.verified ? "Cloud workspace" : browserRuntime ? "Local workspace" : "Manual plan"}
             </small>
             <input
               aria-label="Planning day"
@@ -630,6 +641,7 @@ function App() {
                 dateSet(e.target.value)
               }
             />
+            {accountAuth && <Account session={session} busy={busy} refreshAccount={refreshAccount} />}
             <PowerAlerts day={day} down={p.down} mode={mode} ready={d.alertDay === day && d.alertMode === mode && d.alertRev === rev && !busy} />
           </div>
         </header>
@@ -1272,6 +1284,7 @@ function App() {
                 <button
                   className="primary"
                   onClick={() => {
+                    if (session.user && !session.verified) {error("Verify your email using the account menu to open My Home.");return;}
                     set(null);
                     modeSet("home");
                     toggle(false);
@@ -1282,7 +1295,7 @@ function App() {
               </section>
             ))}
           <footer>
-            {browserRuntime && <p>Python and SQLite run locally in this browser. My Home and Demo changes are saved separately on this device after each successful edit. Restore demo resets only the demo. No cloud account or cross-device sync; clearing site data removes saved data. The offline advisor is available.</p>}
+            {browserRuntime && <p>Python and SQLite run in this browser. {session.user && session.verified ? "My Home is saved privately to your verified Firebase account. Demo remains on this device." : "Guest My Home and Demo are saved separately on this device. Sign in for private cloud sync."} Restore demo resets only the demo. Clearing site data removes local data. The offline advisor is available.</p>}
             {publicSession && <p>Public hackathon demo · Temporary isolated workspace. Use fictional household details only; data resets when this page is refreshed or the server restarts.</p>}
             Karachi time · Manual estimates only · No live utility data,
             recharging or hardware control. Do not rely on these estimates for
@@ -1438,5 +1451,15 @@ function Forecast({ y, h, panel }) {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+function AccountRoot() {
+  const [session,setSession] = useState(accountAuth ? null : {user:null,verified:false});
+  const read = user => setSession({user,verified:!!user?.emailVerified});
+  useEffect(() => {
+    if (!accountAuth) return;
+    return watchAccount(read);
+  }, []);
+  if (!session) return <div className="p-10">Loading PowerPilot account…</div>;
+  return <App key={(session.user?.uid ?? "guest") + "-" + session.verified} session={session} refreshAccount={()=>read(accountAuth?.currentUser ?? null)} />;
+}
+createRoot(document.getElementById("root")).render(<AccountRoot />);
 import "./recovery.css";
