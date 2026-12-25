@@ -1,3 +1,4 @@
+import PowerAlerts from "./PowerAlerts.jsx";
 import Chat from "./Chat";
 import EnergyLab from "./EnergyLab";
 import { download } from "./energy";
@@ -335,7 +336,7 @@ function App() {
 
     request(url + "?" + new URLSearchParams({ day, start, cut, hours }))
       .then((x) => {
-        if (active) set(x);
+        if (active) set({...x, alertDay: day, alertMode: mode, alertRev: rev});
       })
       .catch((e) => active && error(e.message));
     return () => {
@@ -605,6 +606,7 @@ function App() {
           </div>
         </header>
         {err && !edit && <p role="alert">{err}</p>}
+        <PowerAlerts day={day} down={p.down} mode={mode} showPanel={page === 0} ready={d.alertDay === day && d.alertMode === mode && d.alertRev === rev && !busy} />
         <motion.article
           key={page}
           initial={{ opacity: 0, y: 6 }}
