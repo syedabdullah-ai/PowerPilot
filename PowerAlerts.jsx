@@ -7,10 +7,11 @@ export default function PowerAlerts({day, down, mode, ready}) {
   const [active, setActive] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const popup = useRef(null);
+  const toggleButton=useRef(null);
   useEffect(() => {
     if (!expanded) return;
     const dismiss = e => {if (!popup.current?.contains(e.target)) setExpanded(false);};
-    const escape = e => {if (e.key === "Escape") setExpanded(false);};
+    const escape = e => {if (e.key === "Escape") {setExpanded(false);toggleButton.current?.focus();}};
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", escape);
     return () => {document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape);};
@@ -61,7 +62,7 @@ export default function PowerAlerts({day, down, mode, ready}) {
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <div className="power-alerts" ref={popup}>
-    <button className="power-alert-toggle" aria-label="Power alerts" title="15-minute power alerts" aria-expanded={expanded} aria-controls="power-alert-panel" onClick={() => setExpanded(v => !v)}><Bell aria-hidden="true"/>{active && <span className="power-alert-dot" aria-label="Reminders enabled"/>}</button>
+    <button ref={toggleButton} className="power-alert-toggle" aria-label="Power alerts" title="15-minute power alerts" aria-expanded={expanded} aria-controls="power-alert-panel" onClick={() => setExpanded(v => !v)}><Bell aria-hidden="true"/>{active && <span className="power-alert-dot" aria-label="Reminders enabled"/>}</button>
     {notice && <section role="status" className="power-alert-toast">
       <div className="row"><b><Bell size={16}/> {notice}</b><button aria-label="Dismiss alert" onClick={() => setNotice("")}><X size={16}/></button></div>
     </section>}

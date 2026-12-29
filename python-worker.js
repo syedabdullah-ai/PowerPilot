@@ -25,7 +25,13 @@ self.onmessage = ({data}) => {
   queue = queue.then(async () => {
     try {
       engine ||= startEngine();
-      const py = await engine;
+      let py;
+      try { py = await engine; }
+      catch (error) {
+        engine = null;
+        self.postMessage({id:data.id,fatal:true,error:"Could not load the Python engine. Check your connection and retry."});
+        return;
+      }
       const workspace = workspaceFor(data.url);
       const databasePath = workspace ? "/powerpilot/data/" + workspace + ".db" : null;
       // Restore the latest committed snapshot for every workspace request. If an
@@ -50,7 +56,6 @@ self.onmessage = ({data}) => {
       } finally { run.destroy(); }
     } catch (error) {
       self.postMessage({id: data.id, error: String(error.message || error)});
-      if (!engine) engine = null;
     }
   });
 };

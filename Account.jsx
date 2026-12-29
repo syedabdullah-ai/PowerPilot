@@ -1,6 +1,7 @@
 import React, {useState, useEffect} from "react";
 import {UserRound, X, LogOut} from "lucide-react";
 import {googleLogin, registerEmail, loginEmail, resetPassword, logout, checkVerification, resendVerification, importLocalSnapshot} from "./account-store.js";
+import {useDialogFocus} from "./dialog-focus.js";
 import {readSnapshot} from "./home-storage.js";
 
 function friendly(error) {
@@ -25,12 +26,7 @@ export default function Account({session, busy, refreshAccount}) {
   const [failure,setFailure]=useState(false);
   const localSnapshot=()=>{try{return readSnapshot(window.localStorage,"home");}catch{return null;}};
   useEffect(()=>{setPassword("");setMessage("");},[register]);
-  useEffect(()=>{
-    if(!open)return;
-    const fn=e=>{if(e.key==="Escape"&&!working)setOpen(false);};
-    document.addEventListener("keydown",fn);
-    return ()=>document.removeEventListener("keydown",fn);
-  },[open,working]);
+  const dialog=useDialogFocus(open,()=>{if(!working)setOpen(false);});
   async function act(fn, success) {
     setWorking(true);setMessage("");setFailure(false);
     try {const result=await fn(); if(success) setMessage(typeof success==="function"?success(result):success);}
@@ -41,7 +37,7 @@ export default function Account({session, busy, refreshAccount}) {
   return <>
     <button className="account-toggle" aria-label={label} title={label} onClick={()=>{setOpen(true);setMessage("");}} disabled={busy}><UserRound aria-hidden="true"/><span>{label}</span></button>
     {open&&<div className="account-overlay" onClick={()=>!working&&setOpen(false)}>
-      <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title" onClick={e=>e.stopPropagation()}>
+      <section ref={dialog} tabIndex={-1} className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title" onClick={e=>e.stopPropagation()}>
         <div className="row"><h2 id="account-title">{user ? "Your PowerPilot account" : register ? "Create your account" : "Sign in to PowerPilot"}</h2><button aria-label="Close account" disabled={working} onClick={()=>setOpen(false)}><X/></button></div>
         {!user?<>
           <p>Use an account to save your My Home data in the cloud. Demo and local guest mode remain free to use without signing in.</p>

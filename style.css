@@ -1,5 +1,7 @@
 @import "tailwindcss" source(none);
 @source "./src.jsx";
+@source "./Account.jsx";
+@source "./PowerAlerts.jsx";
 :root {
   font:
     15px "Segoe UI",
@@ -604,3 +606,35 @@ footer {
 .account-actions {flex-wrap:wrap;font-size:13px;}
 .account-error {color:#b91c1c;}
 @media(max-width:680px){.account-toggle span{display:none}.account-toggle{width:36px;justify-content:center;padding:0;}}
+
+/* Startup and calculation status: never leave a silent, indefinite spinner. */
+.startup-shell { min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#deefe9,#f4f7fb 65%); }
+.startup-card {width:min(460px,100%);text-align:center;padding:32px 24px;}
+.startup-card img {margin:0 auto 14px;display:block;}
+.startup-card h1 {margin:0 0 14px;}
+.startup-card p {margin:12px 0;}
+.startup-progress {height:4px;background:#dceae8;overflow:hidden;border-radius:6px;margin:18px 0;}
+.startup-progress i {display:block;width:36%;height:100%;background:#007e6d;border-radius:6px;animation:startup-progress 1.6s infinite ease-in-out;}
+@keyframes startup-progress {0%{transform:translateX(-100%)}100%{transform:translateX(380%)}}
+.startup-actions {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px;}
+.header-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;}
+.plan-status {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:12px 15px;border-radius:10px;font-size:13px;line-height:1.5;}
+.plan-status.updating {background:#e3f5f1;color:#07594e;border:1px solid #c3e5df;}
+[role="alert"].plan-status button {border:1px solid currentColor;background:#fff;}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #28a28b;outline-offset:3px;}
+.mobile-close {align-self:flex-end;justify-content:center;padding:8px!important;}
+@media (max-width:720px) {
+ header.row {gap:4px 12px;padding:12px 0;align-items:center;}
+ .header-actions {width:100%;justify-content:flex-end;gap:8px;}
+ .report-download {height:38px;width:38px;justify-content:center;border:1px solid var(--line);background:white;border-radius:10px;}
+ .report-download span {display:none;}
+ .header-actions input[type=date] {width:auto;flex:1;max-width:180px;}
+ .startup-card {padding:24px 18px;}
+ .power-alert-panel {top:120px;max-height:calc(100dvh - 140px);}
+ .modal {max-height:calc(100dvh - 24px);}
+}
+@media (prefers-reduced-motion:reduce) {
+ .startup-progress i {animation:none;width:100%;}
+ button {transition:none;}
+ .primary:hover {transform:none;}
+}

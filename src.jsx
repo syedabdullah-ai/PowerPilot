@@ -1,4 +1,6 @@
 import Account from "./Account.jsx";
+import {useDialogFocus} from "./dialog-focus.js";
+import {createWorkerTransport, withReadTimeout} from "./worker-transport.js";
 import {accountAuth, watchAccount, requireCurrentAccount, loadCloudSnapshot, saveCloudSnapshot} from "./account-store.js";
 import {workspaceFor, readSnapshot, saveSnapshot, readWorkspace, saveWorkspace, readDay, saveDay} from "./home-storage.js";
 import PowerAlerts from "./PowerAlerts.jsx";
@@ -8,9 +10,9 @@ import { download } from "./energy";
 import { Download, Activity } from "lucide-react";
 
 import Recovery from "./Recovery";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Area,
   AreaChart,
@@ -54,9 +56,9 @@ import "./style.css";
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 const browserRuntime = import.meta.env.VITE_BROWSER_RUNTIME === "1";
 const publicSession = import.meta.env.VITE_PUBLIC_SESSION === "1";
-let localWorker;
-let localRequestId = 0;
-const localRequests = new Map();
+const localWorker = createWorkerTransport({
+  makeWorker: () => new Worker(new URL("./python-worker.js", import.meta.url), {type:"module"}),
+});
 let requestQueue = Promise.resolve();
 function localSiteStorage() {
   try { return window.localStorage; } catch { return null; }
@@ -69,7 +71,7 @@ function browserRequest(url, body) {
   const run = () => {
     const execute = async () => {
       if (workspace === "home") requireCurrentAccount(uid);
-      const cloud = uid ? await loadCloudSnapshot(uid) : null;
+      const cloud = uid ? await withReadTimeout(loadCloudSnapshot(uid)) : null;
       return workerRequest(url, body, workspace, uid, cloud);
     };
     if (workspace && navigator.locks?.request) {
@@ -81,36 +83,17 @@ function browserRequest(url, body) {
   requestQueue = result.catch(() => {});
   return result;
 }
-function workerRequest(url, body, workspace, uid, cloud) {
-  if (!localWorker) {
-    localWorker = new Worker(new URL("./python-worker.js", import.meta.url), {type: "module"});
-    localWorker.onmessage = async ({data}) => {
-      const item = localRequests.get(data.id);
-      if (!item) return;
-      localRequests.delete(data.id);
-      if (data.error) {item.reject(Error(data.error)); return;}
-      try {
-        if (item.workspace === "home") requireCurrentAccount(item.uid);
-        if (data.snapshot) {
-          if (item.uid) await saveCloudSnapshot(item.uid,item.version,data.snapshot);
-          else saveSnapshot(localSiteStorage(), item.workspace, item.previous, data.snapshot);
-        }
-        item.resolve(data.result);
-      } catch (error) { item.reject(error); }
-    };
-    localWorker.onerror = (error) => {
-      for (const item of localRequests.values()) item.reject(Error(error.message || "Python engine failed to load."));
-      localRequests.clear();
-      localWorker.terminate();
-      localWorker = null;
-    };
+async function workerRequest(url, body, workspace, uid, cloud) {
+  const previous = uid ? cloud.snapshot : workspace ? readSnapshot(localSiteStorage(), workspace) : null;
+  const data = await localWorker.request({url,body,snapshot:previous});
+  // A transport timeout is settled before committing data. Only a response from
+  // the current worker can reach storage; never automatically retry a write.
+  if (workspace === "home") requireCurrentAccount(uid);
+  if (data.snapshot) {
+    if (uid) await saveCloudSnapshot(uid,cloud.version,data.snapshot);
+    else saveSnapshot(localSiteStorage(),workspace,previous,data.snapshot);
   }
-  return new Promise((resolve, reject) => {
-    const id = ++localRequestId;
-    const previous = uid ? cloud.snapshot : workspace ? readSnapshot(localSiteStorage(), workspace) : null;
-    localRequests.set(id, {resolve,reject,previous,workspace,uid,version:cloud?.version});
-    localWorker.postMessage({id,url,body,snapshot:previous});
-  });
+  return data.result;
 }
 let sessionToken = null;
 let pendingSession = null;
@@ -227,9 +210,9 @@ const times = Array.from({ length: 96 }, (_, i) => (
     {clock(i)}
   </option>
 ));
-function Time({ v, set }) {
+function Time({ v, set, label="Start time" }) {
   return (
-    <select value={v} onChange={(e) => set(+e.target.value)}>
+    <select aria-label={label} value={v} onChange={(e) => set(+e.target.value)}>
       {times}
     </select>
   );
@@ -343,6 +326,26 @@ async function request(url, body, retry = true) {
     );
   return x;
 }
+function LoadingPanel({message, error, retry, children}) {
+  const [slow,setSlow]=useState(false);
+  useEffect(()=>{
+    const timer=setTimeout(()=>setSlow(true),15000);
+    return ()=>clearTimeout(timer);
+  },[]);
+  return <div className="startup-shell">
+    <section className="startup-card">
+      <img src="/powerpilot-logo.svg" alt="" width="54" height="54" />
+      <h1>PowerPilot AI</h1>
+      {error ? <p role="alert">{error}</p> : <p role="status">{message}</p>}
+      {!error && <div className="startup-progress" aria-hidden="true"><i /></div>}
+      {slow && !error && <small>First-time downloads can take a few minutes on a slow connection. Existing workspace data is kept.</small>}
+      <div className="startup-actions">
+        {error ? <button className="primary" onClick={retry}><RotateCcw aria-hidden="true" /> Retry</button> : slow && <button className="link" onClick={()=>location.reload()}><RotateCcw aria-hidden="true" /> Reload page</button>}
+        {children}
+      </div>
+    </section>
+  </div>;
+}
 function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
   const [page, go] = useState(incoming() ? 7 : 0),
     [mode, modeSet] = useState(() => session.user ? (session.verified ? "home" : "demo") : incoming() ? "home" : browserRuntime ? readWorkspace(localSiteStorage()) : "demo"),
@@ -363,7 +366,11 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
     [edit, E] = useState(),
     [load, L] = useState(100),
     [busy, B] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const sending = useRef(false);
+  const editDialog=useDialogFocus(!!edit,()=>{if(!busy){E(null);error("");}});
   const url = "/api/" + mode;
+  useEffect(()=>{if(!menu)return;const key=e=>{if(e.key==="Escape")open(false);};document.addEventListener("keydown",key);return()=>document.removeEventListener("keydown",key);},[menu]);
   useEffect(() => { if (browserRuntime && !session.user) saveWorkspace(localSiteStorage(), mode); }, [mode, session.user]);
   useEffect(() => { if (browserRuntime) saveDay(localSiteStorage(), day); }, [day]);
   useEffect(() => {
@@ -372,7 +379,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
 
     request(url + "?" + new URLSearchParams({ day, start, cut, hours }))
       .then((x) => {
-        if (active) set({...x, alertDay: day, alertMode: mode, alertRev: rev});
+        if (active) set({...x, alertDay: day, alertMode: mode, alertRev: rev, resultStart:start, resultCut:cut, resultHours:hours});
       })
       .catch((e) => active && error(e.message));
     return () => {
@@ -380,6 +387,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
     };
   }, [mode, day, start, cut, hours, rev]);
   async function send(body) {
+    if (sending.current) return;
+    sending.current=true;
     B(true);
     error("");
     try {
@@ -392,16 +401,20 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
     } catch (e) {
       error(e.message);
     } finally {
+      sending.current=false;
       B(false);
     }
   }
   function nav(i) {
     go(i);
     open(false);
-    error("");
     window.scrollTo(0, 0);
   }
-  if (!d) return <div className="p-10">{err || (browserRuntime ? "Loading PowerPilot Python engine… First visit may take a minute." : "Loading PowerPilot…")}{err && mode === "home" && <button className="primary ml-3" onClick={() => {modeSet("demo"); go(0);}}>Open Demo</button>}</div>;
+  if (!d) return <LoadingPanel message={browserRuntime ? "Loading the Python engine…" : "Loading your energy plan…"} error={err} retry={()=>reload(r=>r+1)}>
+    {mode === "home" && <button onClick={()=>{modeSet("demo");go(0);}}>Open Demo</button>}
+    {accountAuth && <Account session={session} busy={busy} refreshAccount={refreshAccount}/>}
+  </LoadingPanel>;
+  const currentPlan = d.alertDay===day && d.alertMode===mode && d.alertRev===rev && d.resultStart===start && d.resultCut===cut && d.resultHours===hours;
   const {
       adaptive: p,
       fixed: f,
@@ -538,7 +551,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
   return (
     <>
       {menu && <div className="veil" onClick={() => open(false)} />}
-      <aside className={menu ? "show" : ""}>
+      <aside id="workspace-nav" aria-label="Workspace navigation" className={menu ? "show" : ""}>
+        <button className="mobile mobile-close" aria-label="Close navigation" onClick={()=>open(false)}><X aria-hidden="true"/></button>
         <div className="brand">
           <img className="brand-mark" src="/powerpilot-logo.svg" alt="" width="40" height="40" />
           <div className="brand-wordmark">PowerPilot <sup>AI</sup><small>SMART ENERGY</small></div>
@@ -548,6 +562,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
             <button
               key={k}
               disabled={busy}
+              aria-pressed={mode===k}
               className={mode === k ? "chosen" : ""}
               onClick={() => {
                 if (mode !== k) {
@@ -572,6 +587,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
               )}
               <button
                 className={page === i ? "active" : ""}
+                aria-current={page === i ? "page" : undefined}
                 onClick={() => nav(i)}
               >
                 <Icon />
@@ -583,7 +599,9 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
         <div className="grow" />
         {mode === "demo" && (
           <button
+            disabled={busy}
             onClick={() => {
+              if(!confirm("Restore the fictional Demo? My Home will not be changed."))return;
               F(false);
               send({ action: "restore" });
               toggle(false);
@@ -609,19 +627,23 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
           <div className="flex items-center gap-3">
             <button
               className="mobile"
-              aria-label="Menu"
+              aria-label="Open navigation"
+              aria-expanded={menu}
+              aria-controls="workspace-nav"
               onClick={() => open(true)}
             >
               <Menu />
             </button>
             <h1>{pages[page]}</h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="header-actions">
             <button
-              className="link"
+              className="link report-download"
+              aria-label="Download redacted report"
+              disabled={!currentPlan || busy}
               onClick={() => download(d, day, mode, spans)}
             >
-              <Download /> Redacted report
+              <Download aria-hidden="true" /> <span>Redacted report</span>
             </button>
             <small className="status">
               <i /> {mode === "demo" ? "Demo household" : session.user && session.verified ? "Cloud workspace" : browserRuntime ? "Local workspace" : "Manual plan"}
@@ -639,15 +661,16 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
               }
             />
             {accountAuth && <Account session={session} busy={busy} refreshAccount={refreshAccount} />}
-            <PowerAlerts day={day} down={p.down} mode={mode} ready={d.alertDay === day && d.alertMode === mode && d.alertRev === rev && !busy} />
+            <PowerAlerts day={day} down={p.down} mode={mode} ready={currentPlan && !busy} />
           </div>
         </header>
-        {err && !edit && <p role="alert">{err}</p>}
+        {err && !edit && <div className="plan-status" role="alert">{!currentPlan && <span>Previous results are shown; reminders and report export are paused. </span>}{err}{!currentPlan && <button onClick={()=>reload(r=>r+1)}>Retry calculation</button>}</div>}
+        {!currentPlan && !err && <div className="plan-status updating" role="status">Recalculating… The results shown are from the previous calculation. Reminders and report export are paused.</div>}
         <motion.article
           key={page}
-          initial={{ opacity: 0, y: 6 }}
+          initial={reducedMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22 }}
+          transition={{ duration: reducedMotion ? 0 : 0.22 }}
         >
           {page === 0 && (
             <>
@@ -878,7 +901,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                           </div>
                           <div className="flex">
                             <button
-                              aria-label={"Edit " + t}
+                              aria-label={"Edit " + t + (r.name ? " "+r.name : "")}
+                              disabled={busy}
                               onClick={() => E({ table: t, row: r })}
                             >
                               <Pencil />
@@ -901,7 +925,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                     i > 1 && (
                       <button
                         className="link"
-                        disabled={i === 3 && !appliance.length}
+                        disabled={busy || (i === 3 && !appliance.length)}
                         onClick={() =>
                           E({
                             table: t,
@@ -958,7 +982,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                   </p>
                   {tasks(plan)}
                 </>,
-                <select value={+fixed} onChange={(e) => F(!!+e.target.value)}>
+                <select aria-label="Schedule plan" value={+fixed} onChange={(e) => F(!!+e.target.value)}>
                   <option value={0}>Adaptive</option>
                   <option value={1}>Fixed</option>
                 </select>,
@@ -985,8 +1009,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                     preserve elapsed activity.
                   </p>
                   <div className="flex gap-3 flex-wrap items-center">
-                    Start <Time v={cut} set={C} /> Duration{" "}
-                    <select value={hours} onChange={(e) => H(+e.target.value)}>
+                    Start <Time v={cut} set={C} label="Unexpected outage start"/> Duration{" "}
+                    <select aria-label="Unexpected outage duration" value={hours} onChange={(e) => H(+e.target.value)}>
                       {Array.from({ length: 12 }, (_, i) => (
                         <option key={i} value={i + 1}>
                           {i + 1} h
@@ -997,7 +1021,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                       {shock ? "Clear simulation" : "Simulate & replan"}
                     </button>
                   </div>
-                  {shock && (
+                  {shock && currentPlan && (
                     <>
                       <h3>
                         {done} → {d.shock[1].metrics["Tasks complete"]} tasks on
@@ -1089,7 +1113,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                     capacity cannot resolve inverter or grid-only conflicts.
                   </small>
                 </>,
-                <Time v={start} set={S} />,
+                <Time v={start} set={S} label="Blackout rehearsal start"/>,
               )}
             </>
           )}
@@ -1171,6 +1195,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                       </p>
                       <input
                         type="file"
+                        aria-label="Upload hourly consumption CSV"
+                        disabled={busy}
                         accept=".csv"
                         onChange={async (e) => {
                           const file = e.target.files[0];
@@ -1195,6 +1221,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                 </>,
                 <button
                   className="link"
+                  disabled={busy}
                   onClick={() => E({ table: "household", row: h })}
                 >
                   Edit tariff <Pencil />
@@ -1302,13 +1329,13 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
       </main>
       {edit && (
         <div className="veil center">
-          <section className="modal">
+          <section ref={editDialog} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
             <div className="row">
-              <h2>
+              <h2 id="edit-title">
                 {!edit.row.id && !edit.row.household_id ? "Add" : "Edit"}{" "}
                 {edit.table}
               </h2>
-              <button
+              <button aria-label="Close edit form" disabled={busy}
                 onClick={() => {
                   E(null);
                   error("");
@@ -1455,7 +1482,7 @@ function AccountRoot() {
     if (!accountAuth) return;
     return watchAccount(read);
   }, []);
-  if (!session) return <div className="p-10">Loading PowerPilot account…</div>;
+  if (!session) return <LoadingPanel message="Checking your account session…" retry={()=>location.reload()}/>;
   return <App key={(session.user?.uid ?? "guest") + "-" + session.verified} session={session} refreshAccount={()=>read(accountAuth?.currentUser ?? null)} />;
 }
 createRoot(document.getElementById("root")).render(<AccountRoot />);
