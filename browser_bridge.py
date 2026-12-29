@@ -17,7 +17,7 @@ def dispatch(raw):
         mode = path[1]
         if len(path) == 2 and body is None:
             p = {key: values[0] for key,values in parse_qs(url.query).items()}
-            result = server.dashboard(mode, date.fromisoformat(p["day"]), int(p.get("start",0)), int(p.get("cut",88)), int(p.get("hours",2)))
+            result = server.dashboard(mode, date.fromisoformat(p["day"]), int(p.get("start",0)), int(p.get("cut",88)), int(p.get("hours",2)), p.get("include_forecast","1") == "1")
         elif len(path) == 2 and body is not None:
             result = server.change(mode, server.Change.model_validate({**body, "online": False}))
         elif len(path) == 3 and path[2] == "chat":

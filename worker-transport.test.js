@@ -75,3 +75,13 @@ test("cloud read timeout rejects without automatically rerunning", async()=>{
   await assert.rejects(pending,/Could not reach the cloud workspace/);
   assert.equal(await withReadTimeout(Promise.resolve("snapshot"),50),"snapshot");
 });
+test("first forecast request can await extra dependencies safely",async()=>{
+  const {transport,workers,send,timers}=setup();
+  const initial=transport.request({url:"/api/demo?include_forecast=0"});
+  send(workers[0],{result:{ok:true}});
+  await initial;
+  const forecast=transport.request({url:"/api/demo?include_forecast=1"},{longRunning:true});
+  assert.equal([...timers.values()][0].delay,150000);
+  send(workers[0],{result:{forecast:true}});
+  assert.equal((await forecast).result.forecast,true);
+});

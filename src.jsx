@@ -1,4 +1,5 @@
 import Account from "./Account.jsx";
+import {needsForecastPackages} from "./forecast-request.js";
 import {useDialogFocus} from "./dialog-focus.js";
 import {createWorkerTransport, withReadTimeout} from "./worker-transport.js";
 import {accountAuth, watchAccount, requireCurrentAccount, loadCloudSnapshot, saveCloudSnapshot} from "./account-store.js";
@@ -85,7 +86,7 @@ function browserRequest(url, body) {
 }
 async function workerRequest(url, body, workspace, uid, cloud) {
   const previous = uid ? cloud.snapshot : workspace ? readSnapshot(localSiteStorage(), workspace) : null;
-  const data = await localWorker.request({url,body,snapshot:previous});
+  const data = await localWorker.request({url,body,snapshot:previous}, {longRunning:needsForecastPackages(url,body)});
   // A transport timeout is settled before committing data. Only a response from
   // the current worker can reach storage; never automatically retry a write.
   if (workspace === "home") requireCurrentAccount(uid);
@@ -365,7 +366,9 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
     [fixed, F] = useState(false),
     [edit, E] = useState(),
     [load, L] = useState(100),
-    [busy, B] = useState(false);
+    [busy, B] = useState(false),
+    [reportBusy,setReportBusy] = useState(false);
+  const forecastEnabled=!browserRuntime || page===4;
   const reducedMotion = useReducedMotion();
   const sending = useRef(false);
   const editDialog=useDialogFocus(!!edit,()=>{if(!busy){E(null);error("");}});
@@ -377,15 +380,15 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
     let active = true;
     error("");
 
-    request(url + "?" + new URLSearchParams({ day, start, cut, hours }))
+    request(url + "?" + new URLSearchParams({ day, start, cut, hours, ...(browserRuntime ? {include_forecast:forecastEnabled?"1":"0"} : {}) }))
       .then((x) => {
-        if (active) set({...x, alertDay: day, alertMode: mode, alertRev: rev, resultStart:start, resultCut:cut, resultHours:hours});
+        if (active) set({...x, alertDay: day, alertMode: mode, alertRev: rev, resultStart:start, resultCut:cut, resultHours:hours, forecastLoaded:forecastEnabled});
       })
       .catch((e) => active && error(e.message));
     return () => {
       active = false;
     };
-  }, [mode, day, start, cut, hours, rev]);
+  }, [mode, day, start, cut, hours, rev, forecastEnabled]);
   async function send(body) {
     if (sending.current) return;
     sending.current=true;
@@ -530,6 +533,17 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
       <small>{sub}</small>
     </section>
   );
+  async function exportReport(extra=[]) {
+    if (!currentPlan || busy || reportBusy)return;
+    setReportBusy(true);
+    try {
+      const latest=browserRuntime && !d.forecastLoaded && d.has_history
+        ? await request(url + "?" + new URLSearchParams({day,start,cut,hours,include_forecast:"1"}))
+        : d;
+      download(latest,day,mode,spans,extra);
+    } catch(e) {error(e.message);}
+    finally {setReportBusy(false);}
+  }
   const button = (text, i) => (
     <button className="link" onClick={() => nav(i)}>
       {text}
@@ -561,7 +575,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
           {["demo", "home"].map((k, i) => (
             <button
               key={k}
-              disabled={busy}
+              disabled={busy||reportBusy}
               aria-pressed={mode===k}
               className={mode === k ? "chosen" : ""}
               onClick={() => {
@@ -639,11 +653,11 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
           <div className="header-actions">
             <button
               className="link report-download"
-              aria-label="Download redacted report"
-              disabled={!currentPlan || busy}
-              onClick={() => download(d, day, mode, spans)}
+              aria-label={reportBusy ? "Preparing redacted report" : "Download redacted report"}
+              disabled={!currentPlan || busy || reportBusy}
+              onClick={()=>exportReport()}
             >
-              <Download aria-hidden="true" /> <span>Redacted report</span>
+              <Download aria-hidden="true" /> <span>{reportBusy ? "Preparing report…" : "Redacted report"}</span>
             </button>
             <small className="status">
               <i /> {mode === "demo" ? "Demo household" : session.user && session.verified ? "Cloud workspace" : browserRuntime ? "Local workspace" : "Manual plan"}
@@ -660,7 +674,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                 dateSet(e.target.value)
               }
             />
-            {accountAuth && <Account session={session} busy={busy} refreshAccount={refreshAccount} />}
+            {accountAuth && <Account session={session} busy={busy||reportBusy} refreshAccount={refreshAccount} />}
             <PowerAlerts day={day} down={p.down} mode={mode} ready={currentPlan && !busy} />
           </div>
         </header>
@@ -1119,6 +1133,11 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
           )}
           {page === 4 && (
             <>
+              {browserRuntime && d.has_history && !d.forecastLoaded && <section aria-live="polite">
+                <h2>{err ? "Forecast unavailable" : "Preparing the demand forecast…"}</h2>
+                <small>The planner is ready. Forecasting uses additional Python packages downloaded on demand; the same models and validation rules will be used.</small>
+                {err && <button className="primary" onClick={()=>reload(r=>r+1)}>Retry forecast</button>}
+              </section>}
               <section>
                 <div className="row">
                   <h2>Karachi · Real household benchmark</h2>
@@ -1196,7 +1215,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                       <input
                         type="file"
                         aria-label="Upload hourly consumption CSV"
-                        disabled={busy}
+                        disabled={busy || reportBusy}
                         accept=".csv"
                         onChange={async (e) => {
                           const file = e.target.files[0];
@@ -1205,7 +1224,7 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
                           if (file.size > 5000000)
                             return error("Choose a CSV under 5 MB.");
                           if (
-                            !y ||
+                            !d.has_history ||
                             confirm("Replace existing history with this CSV?")
                           )
                             send({ action: "csv", csv: await file.text() });
@@ -1288,7 +1307,8 @@ function App({session={user:null,verified:false}, refreshAccount=()=>{}}) {
           {page === 6 && (
             <EnergyLab
               key={[mode, day, rev].join("-")}
-              {...{ d, day, mode, spans }}
+              {...{ d, exportReport, reportBusy }}
+              reportAvailable={currentPlan&&!busy&&!reportBusy}
             />
           )}
           {page === 7 &&

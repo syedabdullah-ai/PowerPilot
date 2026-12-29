@@ -45,15 +45,15 @@ export function createWorkerTransport({makeWorker, startupTimeout=150000, reques
   }
 
   return {
-    request(payload){
+    request(payload, {longRunning=false}={}){
       return new Promise((resolve,reject)=>{
         const current=worker||start();
         const id=++nextId;
         const timer=setTimer(()=>{
-          stop(current, Error(ready
+          stop(current, Error(ready && !longRunning
             ? "Python calculation timed out. This request was not saved; please retry."
-            : "Python engine took too long to download. Check your connection and retry."));
-        }, ready ? requestTimeout : startupTimeout);
+            : "Python engine or forecasting dependencies took too long to download. Check your connection and retry."));
+        }, ready && !longRunning ? requestTimeout : startupTimeout);
         pending.set(id,{resolve,reject,timer});
         try { current.postMessage({...payload,id}); }
         catch(error) { stop(current, Error(error.message || "Could not start Python request. Please retry.")); }

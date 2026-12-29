@@ -1,3 +1,4 @@
+import {needsForecastPackages} from "./forecast-request.js";
 import {base64ToBytes, workspaceFor, isWorkspaceMutation} from "./home-storage.js";
 // The original Python algorithms run in an isolated Web Worker; no server or
 // visitor data is sent to a remote backend. The pinned runtime supplies Python.
@@ -7,11 +8,12 @@ const sourceFiles = import.meta.glob(
 );
 const indexURL = "https://cdn.jsdelivr.net/pyodide/v0.29.0/full/";
 let engine;
+let forecastPackages;
 let queue = Promise.resolve();
 async function startEngine() {
   const {loadPyodide} = await import(/* @vite-ignore */ indexURL + "pyodide.mjs");
   const py = await loadPyodide({indexURL});
-  await py.loadPackage(["fastapi", "pandas", "sqlite3", "tzdata"]);
+  await py.loadPackage(["fastapi", "sqlite3", "tzdata"]);
   py.FS.mkdirTree("/powerpilot/data");
   for (const [path, content] of Object.entries(sourceFiles)) {
     const file = "/powerpilot/" + path.slice(2);
@@ -31,6 +33,16 @@ self.onmessage = ({data}) => {
         engine = null;
         self.postMessage({id:data.id,fatal:true,error:"Could not load the Python engine. Check your connection and retry."});
         return;
+      }
+      if (needsForecastPackages(data.url,data.body)) {
+        try {
+          forecastPackages ||= py.loadPackage(["pandas"]);
+          await forecastPackages;
+        } catch(error) {
+          forecastPackages=null;
+          self.postMessage({id:data.id,fatal:true,error:"Could not download forecasting dependencies. Check your connection and retry."});
+          return;
+        }
       }
       const workspace = workspaceFor(data.url);
       const databasePath = workspace ? "/powerpilot/data/" + workspace + ".db" : null;

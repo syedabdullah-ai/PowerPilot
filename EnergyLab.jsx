@@ -8,9 +8,9 @@ import {
   RotateCcw,
   Download,
 } from "lucide-react";
-import { simulate, duration, download } from "./energy";
+import { simulate, duration } from "./energy";
 import "./lab.css";
-export default function EnergyLab({ d, day, mode, spans }) {
+export default function EnergyLab({ d, exportReport, reportBusy, reportAvailable }) {
   const initial = d.appliance
     .filter((a) => a.backup_eligible)
     .slice(0, 2)
@@ -80,8 +80,9 @@ export default function EnergyLab({ d, day, mode, spans }) {
           <h2>What if these run together?</h2>
           <button
             className="link"
+            disabled={!reportAvailable}
             onClick={() =>
-              download(d, day, mode, spans, [
+              exportReport([
                 ["Source", grid ? "Grid" : "Backup"],
                 ["Device count", list.length],
                 ["Startup peak W", s.peak],
@@ -95,7 +96,7 @@ export default function EnergyLab({ d, day, mode, spans }) {
               ])
             }
           >
-            <Download /> Redacted snapshot
+            <Download /> {reportBusy ? "Preparing snapshot…" : "Redacted snapshot"}
           </button>
         </div>
         <small>

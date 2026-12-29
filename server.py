@@ -9,7 +9,6 @@ import sqlite3
 import json
 import math
 
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -22,7 +21,6 @@ from core.recovery import recovery
 from core.readiness import readiness
 from core.impact import impact
 from core.simulation import compare, rehearse, surprise, sizing
-from ai.forecast import validate, forecast
 from ai.advisor import explain
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -121,7 +119,7 @@ def health():
 
 
 @api.get("/api/{mode}")
-def dashboard(mode: Mode, day: date, start: int = 0, cut: int = 88, hours: int = 2):
+def dashboard(mode: Mode, day: date, start: int = 0, cut: int = 88, hours: int = 2, include_forecast: bool = True):
     if not (
         2000 <= day.year <= 2099
         and 0 <= start < 96
@@ -183,7 +181,12 @@ def dashboard(mode: Mode, day: date, start: int = 0, cut: int = 88, hours: int =
         shock=[summary(q) for q in shock],
         recovery=recovery(n, a, shock[1], cut),
     )
-    if history:
+    result["has_history"] = bool(history)
+    if history and include_forecast:
+        # Forecasting libraries are needed only when requesting a forecast.
+        import pandas as pd
+        from ai.forecast import validate, forecast
+
         s = validate(pd.DataFrame(history))
         bolt = {}
         future, metrics, model = forecast(s, bolt)
@@ -230,6 +233,9 @@ def change(mode: Mode, edit: Change):
                 seed(c)
                 return True
             if edit.action == "csv" and mode == "home":
+                import pandas as pd
+                from ai.forecast import validate
+
                 series = validate(pd.read_csv(StringIO(edit.csv)))
                 c.execute("DELETE FROM energyhistory")
                 c.executemany(
